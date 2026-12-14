@@ -1,0 +1,613 @@
+diff --git a/pear/agent_loop/agent_loop.py b/pear/agent_loop/agent_loop.py
+index eef623b..dd3e96d 100644
+--- a/pear/agent_loop/agent_loop.py
++++ b/pear/agent_loop/agent_loop.py
+@@ -19,4 +19,68 @@ from verl.utils.profiler import simple_timer
+ logger = get_logger(__name__)
+ 
++class _ViewServer:
++    """Generate from the current observation. At the reasoning cap, insert
++    a masked closing tag and allow the model to finish its command.
++    """
++
++    def __init__(self, inner: Any) -> None:
++        self._inner = inner
++        self.view_ids: list[int] | None = None
++        self.turn_cap = 0
++        self.action_tokens = 1024
++        self.forced_ids: list[int] = []
++        self.think_end_id: int | None = None
++        self.last_forced: tuple[int, int] | None = None
++        self.n_forced = 0
++
++
++    def __getattr__(self, name: str) -> Any:
++        return getattr(self._inner, name)
++
++    async def generate(self, *args: Any, prompt_ids: list[int], sampling_params: dict[str, Any], **kwargs: Any) -> Any:
++        ids, self.view_ids = (self.view_ids if self.view_ids is not None else prompt_ids), None
++        self.last_forced = None
++        max_tokens = sampling_params.get("max_tokens")
++        if not self.turn_cap or (max_tokens is not None and max_tokens <= self.turn_cap):
++            return await self._inner.generate(*args, prompt_ids=ids, sampling_params=sampling_params, **kwargs)
++        out = await self._inner.generate(
++            *args, prompt_ids=ids, sampling_params={**sampling_params, "max_tokens": self.turn_cap}, **kwargs
++        )
++        rest = (max_tokens - self.turn_cap - len(self.forced_ids)) if max_tokens is not None else self.action_tokens
++        if len(out.token_ids) < self.turn_cap or self.think_end_id in out.token_ids or rest <= 0:
++            return out
++        cont = await self._inner.generate(
++            *args,
++            prompt_ids=ids + list(out.token_ids) + self.forced_ids,
++            sampling_params={**sampling_params, "max_tokens": min(self.action_tokens, rest)},
++            **kwargs,
++        )
++        self.last_forced, self.n_forced = (len(self.forced_ids), len(cont.token_ids)), self.n_forced + 1
++        log_probs = None
++        if out.log_probs is not None and cont.log_probs is not None:
++            log_probs = list(out.log_probs) + [0.0] * len(self.forced_ids) + list(cont.log_probs)
++        extra = dict(out.extra_fields or {})
++        # Align the top-k scores across the masked delimiter and continuation.
++        a_ids, c_ids = extra.get("response_topk_ids"), (cont.extra_fields or {}).get("response_topk_ids")
++        if a_ids is not None and c_ids is not None:
++            import numpy as np
++
++            k = a_ids.shape[1]
++            nf = len(self.forced_ids)
++            extra["response_topk_ids"] = np.concatenate(
++                [a_ids, np.broadcast_to(np.arange(k, dtype=np.int32), (nf, k)), c_ids]).astype(np.int32)
++            extra["response_topk_log_probs"] = np.concatenate(
++                [extra["response_topk_log_probs"], np.full((nf, k), -np.log(k), dtype=np.float32),
++                 cont.extra_fields["response_topk_log_probs"]]).astype(np.float32)
++        return out.model_copy(
++            update={
++                "token_ids": list(out.token_ids) + self.forced_ids + list(cont.token_ids),
++                "log_probs": log_probs,
++                "stop_reason": cont.stop_reason,
++                "num_preempted": (out.num_preempted or 0) + (cont.num_preempted or 0),
++                "extra_fields": extra,
++            }
++        )
++
+ 
+ # Registered by pear/agent_loop/config.yaml (name + _target_): verl keeps that whole entry in its registry; a
+@@ -38,4 +102,5 @@ class PearAgentLoop(ToolAgentLoop):
+         self.episode: Episode | None = None  # created when a run of the trajectory starts (run)
+         self.end_reason: EndReason | None = None  # how the episode ended, once it has
++        self.server_manager = _ViewServer(self.server_manager)
+ 
+     async def run(self, sampling_params: dict[str, Any], **kwargs) -> AgentLoopOutput:
+@@ -44,4 +109,10 @@ class PearAgentLoop(ToolAgentLoop):
+         # a family may stop its episodes before the run's response length (its tool config's response_budget)
+         self.response_budget = int(self.tool.config.get("response_budget") or self.response_length)
++        # a per-turn thinking cap from the tool config (0 / unset: none)
++        self.server_manager.turn_cap = int(self.tool.config.get("turn_cap") or 0)
++        if self.server_manager.turn_cap:
++            self.server_manager.action_tokens = int(self.tool.config.get("action_tokens") or 1024)
++            self.server_manager.forced_ids = self.tokenizer.encode("\n</think>\n\n", add_special_tokens=False)
++            self.server_manager.think_end_id = self.tokenizer.convert_tokens_to_ids("</think>")
+ 
+         # each run of the trajectory is an episode of its own, from the row's env args (EpisodeDataset), which the
+@@ -72,4 +143,5 @@ class PearAgentLoop(ToolAgentLoop):
+             "success": float(self.episode.success),
+             "done": float(self.episode.done),
++            "score": float(output.reward_score),
+         }
+ 
+@@ -127,9 +199,25 @@ class PearAgentLoop(ToolAgentLoop):
+         # verl's response so far = every token after the initial prompt (the mask has one entry per such token, 1 for
+         # generated, 0 for injected); _resume_generating left room in it, so the turn gets at least one token. A turn
+-        # may use all of the episode's remaining budget: there is no cap per turn
++        # is also subject to the per-turn cap enforced by the view server.
+         max_tokens = self.response_budget - len(agent_data.response_mask)
+         await super()._handle_generating_state(
+             agent_data, {**sampling_params, "max_tokens": max_tokens}, ignore_termination
+         )
++        if self.server_manager.last_forced:  # the turn hit the cap; its forced tokens are not the model's
++            nf, nc = self.server_manager.last_forced
++            end = len(agent_data.prompt_ids) - nc
++            if agent_data.prompt_ids[end - nf : end] == self.server_manager.forced_ids:
++                mend = len(agent_data.response_mask) - nc
++                agent_data.response_mask[mend - nf : mend] = [0] * nf
++                placed = "masked"
++            else:
++                placed = "NOT FOUND, mask unchanged"
++            logger.warning(
++                "DATUM_TURN_CAP forced </think>: turn %d, continuation %d tokens, forced tokens %s, env=%s",
++                agent_data.assistant_turns,
++                nc,
++                placed,
++                self.episode.env_args,
++            )
+         await self._log_turn(agent_data)
+ 
+diff --git a/pear/agent_loop/markov_loop.py b/pear/agent_loop/markov_loop.py
+new file mode 100644
+index 0000000..571373c
+--- /dev/null
++++ b/pear/agent_loop/markov_loop.py
+@@ -0,0 +1,187 @@
++"""Use only the latest observation and retain each sampled turn for training."""
++
++from __future__ import annotations
++
++from typing import Any
++
++from pear.agent_loop.agent_loop import PearAgentLoop, _ViewServer
++from pear.utils.logging_utils import get_logger
++from verl.experimental.agent_loop.agent_loop import AgentLoopMetrics, AgentLoopOutput
++from verl.experimental.agent_loop.tool_agent_loop import AgentData, AgentState
++
++logger = get_logger(__name__)
++
++RECORD_VERSION = 1
++
++
++def markov_view(messages: list[dict[str, Any]]):
++    """Return the manual, latest observation and its two images."""
++
++    system, current = messages[0], messages[-1]
++    if (
++        system.get("role") != "system"
++        or current.get("role") != "user"
++        or not isinstance(current["content"], list)
++    ):
++        raise ValueError(
++            f"markov view: expected [system, ..., user observation], got roles "
++            f"{[m.get('role') for m in messages]}"
++        )
++    content = [dict(block) for block in current["content"]]
++    images = [block["image"] for block in content if block.get("type") == "image"]
++    return [system, {"role": "user", "content": content}], images
++
++
++class _MarkovViewServer(_ViewServer):
++    """_ViewServer that also replaces the request's images with the view's (``view_images``, consumed by the next call
++    like ``view_ids``): the trajectory's image list holds every frame so far, the view only the current two."""
++
++    def __init__(self, inner: Any) -> None:
++        super().__init__(inner)
++        self.view_images: list[Any] | None = None
++
++    async def generate(
++        self, *args: Any, prompt_ids: list[int], sampling_params: dict[str, Any], **kwargs: Any
++    ) -> Any:
++        if self.view_images is not None:
++            kwargs["image_data"], self.view_images = self.view_images, None
++        return await super().generate(*args, prompt_ids=prompt_ids, sampling_params=sampling_params, **kwargs)
++
++
++class MarkovAgentLoop(PearAgentLoop):
++    """PearAgentLoop with Markov-context generation and, in training, one sample per turn (module docstring)."""
++
++    def __init__(self, *args, **kwargs) -> None:
++        super().__init__(*args, **kwargs)
++        self.server_manager = _MarkovViewServer(self.server_manager._inner)
++        is_eval = "eval_step" in (self.config.get("trainer") or {})
++        self.split_turns = bool((self.config.get("datum_markov") or {}).get("enable", False))
++        if not self.split_turns and not is_eval:
++            raise ValueError(
++                "a training run with MarkovAgentLoop needs +datum_markov={enable: true} (pear/trainer/markov_trainer.py): "
++                "without it the trainer would train on the raw trajectory, not on the contexts the turns came from"
++            )
++        self._markov_reset()
++
++    def _markov_reset(self) -> None:
++        self._markov_turns: list[dict[str, Any]] = []
++
++    async def _handle_pending_state(
++        self, agent_data: AgentData, sampling_params: dict[str, Any]
++    ) -> AgentState:
++        self._markov_reset()  # each run of the trajectory (a restart included) records afresh
++        return await super()._handle_pending_state(agent_data, sampling_params)
++
++    async def _handle_generating_state(
++        self, agent_data: AgentData, sampling_params: dict[str, Any], ignore_termination: bool = False
++    ) -> AgentState:
++        messages, images = markov_view(agent_data.messages)
++        view_ids = await self.loop.run_in_executor(
++            None,
++            lambda: self.continuous_token_builder.build_initial_tokens(messages, tools=[], images=images),
++        )
++        if (
++            not self._markov_turns and view_ids != agent_data.prompt_ids
++        ):  # turn 1: the view is PEAR's own prompt
++            logger.warning(
++                "DATUM_MARKOV turn 1 view differs from the initial prompt (%d vs %d tokens)",
++                len(view_ids),
++                len(agent_data.prompt_ids),
++            )
++        self.server_manager.view_ids, self.server_manager.view_images = view_ids, images
++        start = len(agent_data.response_mask)
++        state = await super()._handle_generating_state(agent_data, sampling_params, ignore_termination)
++        # the turn's tokens are the trajectory's span [start, start + n): PearAgentLoop merged them (and masked the
++        # forced tokens) before returning; later merges only append, so the slices are final here
++        n = len(agent_data.response_ids)
++        end = start + n
++        offset = len(agent_data.prompt_ids) - len(agent_data.response_mask)  # where the response starts
++        turn = {
++            "prompt_ids": view_ids,
++            "images": images,
++            "response_ids": list(agent_data.prompt_ids[offset + start : offset + end]),
++            "response_mask": list(agent_data.response_mask[start:end]),
++            "response_logprobs": list(agent_data.response_logprobs[start:end])
++            if agent_data.response_logprobs
++            else None,
++            "topk_ids": None
++            if agent_data.response_topk_ids is None
++            else agent_data.response_topk_ids[start:end],
++            "topk_log_probs": None
++            if agent_data.response_topk_log_probs is None
++            else agent_data.response_topk_log_probs[start:end],
++        }
++        if turn["response_ids"] != list(agent_data.response_ids):
++            raise RuntimeError("markov: the turn's span in the trajectory does not hold the generated tokens")
++        self._markov_turns.append(turn)
++        if len(self._markov_turns) in (1, 2, 10):  # evidence in train.log that the view is what generates
++            logger.warning(
++                "Datum Markov view: turn %d, %d tokens, %d images (trajectory %d tokens, %d images)",
++                len(self._markov_turns),
++                len(view_ids),
++                len(images),
++                len(agent_data.prompt_ids),
++                len(agent_data.image_data),
++            )
++        return state
++
++    async def run(self, sampling_params: dict[str, Any], **kwargs) -> AgentLoopOutput | list[AgentLoopOutput]:
++        output = await super().run(sampling_params, **kwargs)
++        turns = self._markov_turns
++        stats = {
++            "v": RECORD_VERSION,
++            "turns": len(turns),
++            "view_tokens": [len(t["prompt_ids"]) for t in turns],
++            "out_tokens": [len(t["response_ids"]) for t in turns],
++            "split": self.split_turns,
++        }
++        output.extra_fields["datum_markov"] = stats
++        if not self.split_turns or not turns:
++            return output
++        return self.split_outputs(output, turns, stats)
++
++    @staticmethod
++    def split_outputs(
++        output: AgentLoopOutput, turns: list[dict[str, Any]], stats: dict[str, Any]
++    ) -> list[AgentLoopOutput]:
++        """One output per turn: prompt = the turn's view, response = its tokens (mask, sampler log-probs and top-k heads
++        sliced from the trajectory), images = the view's frames; the episode's reward, reward info and staleness
++        fields on every turn; the episode record and the trajectory's timing metrics on the last."""
++        has_lp = output.response_logprobs is not None
++        has_topk = "response_topk_ids" in output.extra_fields
++        shared = {
++            k: v
++            for k, v in output.extra_fields.items()
++            if k not in ("response_topk_ids", "response_topk_log_probs", "episode", "datum_markov")
++        }
++        outs = []
++        for i, turn in enumerate(turns):
++            last = i == len(turns) - 1
++            extra = dict(shared)
++            extra["episode"] = output.extra_fields.get("episode") if last else None
++            extra["datum_markov"] = {**stats, "turn": i}
++            if has_topk:
++                if turn["topk_ids"] is None or len(turn["topk_ids"]) != len(turn["response_ids"]):
++                    raise RuntimeError(f"markov turn {i}: no sampler top-k head per token")
++                extra["response_topk_ids"] = turn["topk_ids"]
++                extra["response_topk_log_probs"] = turn["topk_log_probs"]
++            lp = turn["response_logprobs"]
++            if has_lp and (lp is None or len(lp) != len(turn["response_ids"])):
++                raise RuntimeError(f"markov turn {i}: no sampler log-prob per token")
++            outs.append(
++                AgentLoopOutput(
++                    prompt_ids=list(turn["prompt_ids"]),
++                    response_ids=list(turn["response_ids"]),
++                    response_mask=list(turn["response_mask"]),
++                    multi_modal_data={"images": list(turn["images"])},
++                    mm_processor_kwargs=output.mm_processor_kwargs,
++                    mm_processor_output=None,
++                    response_logprobs=list(lp) if has_lp else None,
++                    num_turns=output.num_turns,
++                    metrics=output.metrics if last else AgentLoopMetrics(),
++                    routed_experts=None,
++                    extra_fields=extra,
++                    reward_score=output.reward_score,
++                )
++            )
++        return outs
+diff --git a/pear/agent_loop/protocol.py b/pear/agent_loop/protocol.py
+index 774867e..573fc14 100644
+--- a/pear/agent_loop/protocol.py
++++ b/pear/agent_loop/protocol.py
+@@ -30,4 +30,6 @@ class JsonBlockProtocol:
+         """Raises InvalidAction unless ``action`` gives every quantity of every part of ``schema`` as a finite
+         number."""
++        if LENIENT_PARSE and isinstance(action, dict):
++            _repair_action(action, schema)
+         if not isinstance(action, dict) or set(action) != set(schema):
+             raise InvalidAction(f"the json block must map exactly the parts {', '.join(schema)} to their quantities")
+@@ -42,4 +44,36 @@ class JsonBlockProtocol:
+ 
+ 
++# Zero-fill missing deltas only if the answer names a known part.
++LENIENT_PARSE = True
++
++
++def _repair_action(action: dict, schema: dict[str, tuple[str, ...]]) -> None:
++    if not any(part in action for part in schema):
++        return  # check_action rejects it
++    repairs = []
++    for part in [p for p in action if p not in schema]:
++        del action[part]
++        repairs.append(f"dropped part {part}")
++    for part, quantities in schema.items():
++        if part not in action:
++            action[part] = dict.fromkeys(quantities, 0)
++            repairs.append(f"missing part {part} = 0")
++            continue
++        given = action[part]
++        if not isinstance(given, dict):
++            continue  # check_action rejects it
++        for name in [n for n in given if n not in quantities]:
++            del given[name]
++            repairs.append(f"dropped {part}.{name}")
++        for name in quantities:
++            if name not in given:
++                given[name] = 0
++                repairs.append(f"missing {part}.{name} = 0")
++    if repairs:
++        __import__("pear.utils.logging_utils", fromlist=["get_logger"]).get_logger(__name__).warning(
++            "DATUM_LENIENT_PARSE action repaired: %s", "; ".join(repairs)
++        )
++
++
+ class InvalidAction(ValueError):
+     """Raised for an answer whose json block is no action of the family's schema; its message is the reason."""
+diff --git a/pear/agent_loop/tool_parser.py b/pear/agent_loop/tool_parser.py
+index f7c7ffa..8895385 100644
+--- a/pear/agent_loop/tool_parser.py
++++ b/pear/agent_loop/tool_parser.py
+@@ -3,5 +3,6 @@ from __future__ import annotations
+ import json
+ 
+-from pear.agent_loop.protocol import JsonBlockProtocol
++from pear.agent_loop.protocol import LENIENT_PARSE, JsonBlockProtocol
++from pear.utils.logging_utils import get_logger
+ from verl.experimental.agent_loop.tool_parser import FunctionCall, ToolParser
+ from verl.tools.schemas import OpenAIFunctionToolSchema
+@@ -35,4 +36,9 @@ class JsonBlockToolParser(ToolParser):
+         answer = text.rpartition(self.THINK_END)[2] if self.THINK_END else text
+         blocks = JsonBlockProtocol.JSON_BLOCK_PATTERN.findall(answer)
++        if not blocks and LENIENT_PARSE:
++            block = _unclosed_block(answer)
++            if block is not None:
++                get_logger(__name__).warning("DATUM_LENIENT_PARSE json block without its closing fence accepted")
++                blocks = [block]
+         if not blocks:
+             raise NoToolCall("no ```json block found", text, answer)
+@@ -56,2 +62,16 @@ class NoToolCall(ValueError):
+         self.text = text
+         self.answer = answer
++
++
++def _unclosed_block(answer: str) -> str | None:
++    """The JSON object after the answer's last ```json when its closing fence
++    is missing (the model often ends its turn right after the object), else None."""
++    head, marker, rest = answer.rpartition("```json")
++    if not marker:
++        return None
++    rest = rest.lstrip()
++    try:
++        obj, _ = json.JSONDecoder().raw_decode(rest)
++    except json.JSONDecodeError:
++        return None
++    return json.dumps(obj) if isinstance(obj, dict) else None
+diff --git a/pear/envs/libero/env.py b/pear/envs/libero/env.py
+index e344188..cdc95d9 100644
+--- a/pear/envs/libero/env.py
++++ b/pear/envs/libero/env.py
+@@ -119,4 +119,5 @@ class LiberoEnv(StatelessEnv):
+         }
+ 
++        variables["MALLOC_ARENA_MAX"] = "2"
+         process = SimulatorProcess(
+             "sim", cls, os.environ["LIBERO_PYTHON"], [], variables, SimulatorProcess.PEAR_ROOT, context.log_dir
+@@ -259,4 +260,10 @@ class LiberoEnv(StatelessEnv):
+             self.scene.close()
+             self.scene = None
++            # Return unused heap pages between simulator calls on Linux.
++            import ctypes
++
++            trim = getattr(ctypes.CDLL(None), "malloc_trim", None)
++            if trim is not None:
++                trim(0)
+ 
+     @contextmanager
+diff --git a/pear/models/qwen3_5/trainer/head.py b/pear/models/qwen3_5/trainer/head.py
+index 6a104a5..843069d 100644
+--- a/pear/models/qwen3_5/trainer/head.py
++++ b/pear/models/qwen3_5/trainer/head.py
+@@ -12,4 +12,6 @@ class Fp32HeadLogProbs(torch.autograd.Function):
+ 
+     CHUNK_ROWS = 4096  # rows per chunk of fp32 logits: 4 GB at Qwen3.5's vocabulary, and the chunk's GEMMs stay large
++    # Smaller chunks on 40 GB A100s (the backward holds ~3 chunk-sized fp32 temporaries)
++    CHUNK_ROWS = int(__import__("os").environ.get("DATUM_HEAD_CHUNK_ROWS", CHUNK_ROWS))
+ 
+     @staticmethod
+diff --git a/pear/trainer/engine.py b/pear/trainer/engine.py
+index d3c744e..d913050 100644
+--- a/pear/trainer/engine.py
++++ b/pear/trainer/engine.py
+@@ -66,5 +66,7 @@ class PearFSDPEngine(FSDPEngineWithLMHead):
+ 
+         # with the GPU backend, optimizer_offload_step streams the states through the device in chunks
+-        if self.use_gpu_backend and self.engine_config.optimizer_offload_step:
++        # Stream the optimizer even with the optional fused backend disabled.
++        streamed_any_gpu = __import__("os").environ.get("DATUM_STREAMED_ADAMW") == "1"
++        if (self.use_gpu_backend or streamed_any_gpu) and self.engine_config.optimizer_offload_step:
+             self.streamed_adamw = StreamedAdamW(self.optimizer)
+ 
+diff --git a/pear/trainer/main.py b/pear/trainer/main.py
+index 109ec2d..4b50464 100644
+--- a/pear/trainer/main.py
++++ b/pear/trainer/main.py
+@@ -25,5 +25,12 @@ class Training:
+         )
+ 
+-        run_ppo(self.config, task_runner_class=TrainingRunner)
++        runner = TrainingRunner
++        # +datum_markov={enable: true} builds the per-turn-row trainer
++        # (pear/trainer/markov_trainer.py); without the key (every other run) PEAR's runner as before
++        if (self.config.get("datum_markov") or {}).get("enable", False):
++            from pear.trainer.markov_trainer import MarkovTrainingRunner
++
++            runner = MarkovTrainingRunner
++        run_ppo(self.config, task_runner_class=runner)
+ 
+ 
+diff --git a/pear/trainer/markov_trainer.py b/pear/trainer/markov_trainer.py
+new file mode 100644
+index 0000000..23d41b5
+--- /dev/null
++++ b/pear/trainer/markov_trainer.py
+@@ -0,0 +1,78 @@
++"""Train every turn in one optimizer update with PEAR’s episode advantage."""
++
++from __future__ import annotations
++
++import math
++
++import ray
++from omegaconf import DictConfig, OmegaConf, read_write
++
++from pear.trainer.runner import PearTaskRunner
++from pear.trainer.trainer import PearTrainer
++from pear.utils.logging_utils import get_logger
++from verl.utils.import_utils import resolve_config_path
++
++logger = get_logger(__name__, default_level="INFO")
++
++MARKOV_LOOP = "pear.agent_loop.markov_loop.MarkovAgentLoop"
++
++
++def check_markov_config(config: DictConfig) -> None:
++    """Raises unless the run is a consistent markov run (module docstring)."""
++    problems = []
++    path = config.actor_rollout_ref.rollout.get("agent", {}).get("agent_loop_config_path")
++    try:
++        entries = OmegaConf.to_container(OmegaConf.load(resolve_config_path(path)), resolve=True)
++        targets = [entry.get("_target_") for entry in entries]
++    except Exception as exc:  # a missing or unreadable file is a config error like any other
++        targets = [f"<{exc!r}>"]
++    if targets != [MARKOV_LOOP]:
++        problems.append(f"agent_loop_config_path={path} registers {targets} (want {MARKOV_LOOP})")
++    if str(config.algorithm.adv_estimator) != "grpo":
++        problems.append(
++            f"algorithm.adv_estimator={config.algorithm.adv_estimator} (want grpo: the per-session path)"
++        )
++    if str(config.actor_rollout_ref.actor.loss_agg_mode) != "token-mean":
++        problems.append(
++            f"actor.loss_agg_mode={config.actor_rollout_ref.actor.loss_agg_mode} (want token-mean: "
++            "the trajectory runs' token weights)"
++        )
++    if problems:
++        raise ValueError("datum_markov run misconfigured: " + "; ".join(problems))
++
++
++class MarkovPearTrainer(PearTrainer):
++    """PearTrainer over per-turn rows with one optimizer step per training step (module docstring)."""
++
++    def __init__(self, config: DictConfig) -> None:
++        check_markov_config(config)
++        super().__init__(config)
++
++    def _get_required_batch_multiple(self, dp_size: int) -> int:
++        # the rows of a step are one mini-batch: they need only split evenly over the dp ranks, and into the n
++        # sessions' share _update_actor's mini-batch size is counted in
++        return math.lcm(dp_size, int(self.config.actor_rollout_ref.rollout.n))
++
++    def _update_actor(self, batch, metrics: dict):
++        actor = self.config.actor_rollout_ref.actor
++        n = int(self.config.actor_rollout_ref.rollout.n)
++        if len(batch) % n:
++            raise RuntimeError(f"markov: {len(batch)} rows are not a multiple of rollout.n={n} after padding")
++        saved = actor.ppo_mini_batch_size
++        metrics["datum_markov/rows"] = len(batch)
++        # verl's mini-batch = ppo_mini_batch_size * n rows: all of this step's rows, so one optimizer step
++        with read_write(actor):
++            actor.ppo_mini_batch_size = len(batch) // n
++        try:
++            return super()._update_actor(batch, metrics)
++        finally:
++            with read_write(actor):
++                actor.ppo_mini_batch_size = saved
++
++
++@ray.remote
++class MarkovTrainingRunner(PearTaskRunner):
++    """The runner of a markov training run: MarkovPearTrainer."""
++
++    def build_trainer(self, config: DictConfig) -> MarkovPearTrainer:
++        return MarkovPearTrainer(config=config)
+diff --git a/scripts/start_ray_node.sh b/scripts/start_ray_node.sh
+index ede68f8..606c4f5 100644
+--- a/scripts/start_ray_node.sh
++++ b/scripts/start_ray_node.sh
+@@ -37,5 +37,10 @@ OBJECT_STORE_GB=${OBJECT_STORE_GB:-64}
+ mkdir -p -m 700 "$LOCAL_DIR"
+ export RAY_TMPDIR=${RAY_TMPDIR:-$LOCAL_DIR/ray}
+-GPU_N=$(nvidia-smi -L | wc -l)
++# the GPUs this unit may use: CUDA_VISIBLE_DEVICES when set (several units on one machine)
++if [ -n "${CUDA_VISIBLE_DEVICES:-}" ]; then
++  GPU_N=$(echo "$CUDA_VISIBLE_DEVICES" | tr ',' '\n' | grep -c .)
++else
++  GPU_N=$(nvidia-smi -L | wc -l)
++fi
+ RAY=$VERL_ENV/bin/ray
+ # Ray's processes import from it: the sitecustomize.py that presizes the descriptor table, which the raylet and
+@@ -46,6 +51,15 @@ PORT_ARGS=()
+ SIM_OBJECT_STORE_GB=8
+ # Ray's workers, below the ephemeral range and Ray's own fixed ports (GCS 6379, dashboard 8265, client 10001)
+-MIN_WORKER_PORT=3000
+-MAX_WORKER_PORT=5999
++MIN_WORKER_PORT=${WORKER_PORT_MIN:-3000}
++MAX_WORKER_PORT=${WORKER_PORT_MAX:-5999}
++# every other port of this unit inside PORT_BASE .. PORT_BASE+99, so that several clusters share the machine
++EXTRA_PORT_ARGS=()
++if [ -n "${PORT_BASE:-}" ]; then
++  EXTRA_PORT_ARGS=(
++    --node-manager-port=$((PORT_BASE + 1)) --object-manager-port=$((PORT_BASE + 2))
++    --metrics-export-port=$((PORT_BASE + 3)) --dashboard-agent-listen-port=$((PORT_BASE + 4))
++    --dashboard-agent-grpc-port=$((PORT_BASE + 5)) --runtime-env-agent-port=$((PORT_BASE + 6))
++  )
++fi
+ 
+ # A trainer or rollout machine: the GPU processes' variables, the role as a Ray resource, the workers' ports.
+@@ -56,4 +70,8 @@ configure_gpu_machine() {
+   # the role, by which verl places the trainer's and the replicas' pools
+   RESOURCES="{\"$ROLE\": $GPU_N}"
++  # one machine with both roles: PAIR_TRAINER_GPUS trainer GPUs, PAIR_ROLLOUT_GPUS rollout GPUs, the simulators
++  if [ "$ROLE" = pair ]; then
++    RESOURCES="{\"trainer\": ${PAIR_TRAINER_GPUS:?}, \"rollout\": ${PAIR_ROLLOUT_GPUS:?}, \"libero\": $LIBERO_SERVERS_PER_NODE}"
++  fi
+   if [ "$ROLE" = rollout ]; then
+     RESOURCES="{\"rollout\": $GPU_N, \"libero\": $LIBERO_SERVERS_PER_NODE}"
+@@ -148,5 +166,5 @@ configure_simulator_processes() {
+ 
+ case "$ROLE" in
+-  trainer | rollout)
++  trainer | rollout | pair)
+     configure_gpu_machine
+     ;;
+@@ -168,4 +186,7 @@ esac
+ # after the dashboard's subprocess modules import; from a cold page cache on a shared file system that takes longer.
+ CONNECT_ARGS=(--head --port="$PORT" --include-dashboard=false)
++if [ -n "${PORT_BASE:-}" ]; then
++  CONNECT_ARGS+=(--ray-client-server-port=$((PORT_BASE + 7)))
++fi
+ if [ -n "$HEAD_ADDRESS" ]; then
+   CONNECT_ARGS=(--address="$HEAD_ADDRESS")
+@@ -179,3 +200,4 @@ PYTHONPATH=$RAY_PYTHONPATH exec "$RAY" start --block --disable-usage-stats \
+   --object-store-memory=$((OBJECT_STORE_GB << 30)) \
+   "${PORT_ARGS[@]}" \
++  "${EXTRA_PORT_ARGS[@]}" \
+   "${CONNECT_ARGS[@]}"

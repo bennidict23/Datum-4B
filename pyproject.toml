@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datum-4b"
+version = "0.1.0.dev0"
+description = "Train a Qwen3.5 robot-use agent from multimodal examples and evaluate it in LIBERO."
+readme = "README.md"
+requires-python = ">=3.10"
+license-files = ["THIRD_PARTY_NOTICES.md"]
+
+[project.optional-dependencies]
+train = [
+    "torch==2.13.0",
+    "torchvision==0.28.0",
+    "transformers==5.10.4",
+    "peft==0.20.0",
+    "accelerate==1.15.0",
+    "pillow>=11",
+]
+sim = [
+    "torch==2.13.0",
+    "numpy==1.26.4",
+    "scipy==1.15.3",
+    "mujoco==3.2.3",
+    "robosuite==1.4.0",
+    "bddl==1.0.1",
+    "gym==0.26.2",
+    "opencv-python==4.11.0.86",
+    "numba>=0.61,<0.69",
+    "easydict==1.13",
+    "termcolor==2.5.0",
+    "imageio[ffmpeg]>=2.35",
+    "h5py",
+    "pyyaml",
+    "matplotlib",
+    "cloudpickle",
+    "future",
+]
+
+[project.scripts]
+datum = "datum.__main__:main"
+
+[tool.setuptools]
+packages = ["datum", "datum.generation", "datum.rl"]
+
+[tool.setuptools.package-data]
+datum = ["libero_prompt.txt"]
+"datum.generation" = ["positions.json.gz"]
+"datum.rl" = ["pear.patch", "starts.txt"]
+
+[tool.ruff]
+line-length = 100
