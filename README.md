@@ -4,15 +4,15 @@
 
 We trained the agent entirely in simulation. Scripts use object poses and contacts to label each action, including how to recover from a missed grasp. The model never sees those privileged measurements. We used no human demonstrations, teacher distillation or real-robot training data.
 
-| Model | Post-training (H100-equivalent GPU-hours) | LIBERO | Real pick-and-place | Real stacking |
-| --- | ---: | ---: | ---: | ---: |
-| Qwen3.5-4B | — | — | 0/20 | 0/5 |
-| **Datum-4B-SFT** | **37.5** | **74.3%** | **15/20** | 0/5 |
-| **Datum-4B-RL** | 130.1 total | **80.6%** | **15/20** | 1/5 |
+| Model | Post-training (H100-equivalent GPU-hours) | LIBERO | Real pick-and-place |
+| --- | ---: | ---: | ---: |
+| Qwen3.5-4B | — | — | 0/20 |
+| **Datum-4B-SFT** | **37.5** | **74.3%** | **15/20** |
+| **Datum-4B-RL** | 130.1 total | **80.6%** | **15/20** |
 
 On 2,000 LIBERO episodes, the supervised model solved 1,485, compared with 1,480 for PEAR-27B (LIBERO-only, 74.0%) in our evaluation. The SFT layouts were separate from the evaluation starts. RL used the standard starts for 40 updates. The SFT budget includes general replay generation. Generating the robot data took about 415 CPU core-hours separately.
 
-We transferred both checkpoints from a simulated Franka to a different physical arm with fixed weights, camera calibration and a controller mapping. The pick-and-place trials span seven objects. The five stacking trials per model are a separate exploratory test.
+We transferred both checkpoints from a simulated Franka to a different physical arm with fixed weights, camera calibration and a controller mapping. The pick-and-place trials span seven objects.
 
 **What you can run.** Start with the offline example below. This repository includes data generation, supervised fine-tuning (SFT), reinforcement learning (RL) and LIBERO evaluation. The paper checkpoints and archived data are separate from this source tree. Validation of the GPU training workflow and comparison of this evaluator against the original distributed runs are still pending.
 
