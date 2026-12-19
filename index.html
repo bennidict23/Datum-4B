@@ -112,14 +112,13 @@
         <div>
           <h3>Seven objects, 20 trials per model</h3>
           <p>To succeed, the robot had to pick up the requested object and release it into the basket. Both Datum checkpoints completed <strong>15 of 20</strong> trials.</p>
-          <p>We also tried stacking a yellow block on a green one. Only the RL checkpoint completed a stack, once in five attempts.</p>
         </div>
         <table aria-label="Real robot successes out of all trials">
-          <thead><tr><th scope="col">Model</th><th scope="col">Pick &amp; place</th><th scope="col">Stack</th></tr></thead>
+          <thead><tr><th scope="col">Model</th><th scope="col">Pick &amp; place</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Qwen3.5-4B</th><td>0/20</td><td>0/5</td></tr>
-            <tr><th scope="row">Datum-4B-SFT</th><td>15/20</td><td>0/5</td></tr>
-            <tr><th scope="row">Datum-4B-RL</th><td>15/20</td><td>1/5</td></tr>
+            <tr><th scope="row">Qwen3.5-4B</th><td>0/20</td></tr>
+            <tr><th scope="row">Datum-4B-SFT</th><td>15/20</td></tr>
+            <tr><th scope="row">Datum-4B-RL</th><td>15/20</td></tr>
           </tbody>
         </table>
       </div>
@@ -201,7 +200,7 @@
       <details class="scope"><summary>Compute and evaluation details</summary>
         <div><p>The 37.5 H100-equivalent GPU-hours include generating general replay data and supervised fine-tuning. We normalize by peak dense BF16 throughput. Robot data generation took about 415 CPU core-hours. The estimate excludes script development, evaluation and exploratory runs.</p>
         <p>The cold start used longer histories and larger batches than the run initialized from SFT. The 40-update SFT + RL run cost 130.1 H100-equivalent GPU-hours in total. RL sampled the standard evaluation states. In a separate 20-update run, success on 800 held-out starts rose from 74.4% to 80.3%.</p></div>
-        <p class="note fairness">We report one run per model. PEAR uses a different backbone and retains the conversation history. Datum uses the current observation. All models use the same evaluation harness and action parser. On Pro and Plus we evaluated LIBERO-only PEAR on H200s and the other agents on A800s.</p>
+        <p class="note fairness">We report one run per model. PEAR uses a different backbone and retains the conversation history. Datum uses the current observation. All models use the same evaluation harness and action parser. We evaluated all four checkpoints on A800s for LIBERO-Pro and LIBERO-Plus.</p>
       </details>
     </div>
   </section>

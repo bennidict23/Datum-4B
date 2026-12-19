@@ -293,8 +293,8 @@ for(const b of $$('.ctrl-select button')) b.onclick=()=>{
 
 const metrics = [
   [[74.3,74,73.1,80.6], 'Success over 2,000 episodes across four suites. One run per model.', $('#bench-title').textContent, $('#bench-text').textContent, $('#bench-rl').textContent],
-  [[65.2,63,63.4,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s final checkpoint solves 61. Changing object appearance reverses the ranking, with 53 successes for Datum and 65 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
-  [[63.6,61,64,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s final checkpoint solves 502.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
+  [[65.2,63.8,63.4,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s final checkpoint solves 61. Changing object appearance reverses the ranking, with 53 successes for Datum and 65 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
+  [[63.6,60.3,64,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s final checkpoint solves 502.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
 ];
 for (const btn of $$('#benchmarks button')) btn.onclick = () => {
   const [values, note, title, text, rl] = metrics[+btn.dataset.bench];

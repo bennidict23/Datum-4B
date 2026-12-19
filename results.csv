@@ -8,11 +8,11 @@ post_training,PEAR-27B,LIBERO only,LIBERO,2000,1480,74.0,,No separate measured b
 post_training,PEAR-27B,Final,LIBERO,2000,1461,73.1,50000,Approximate full pipeline including RoboDojo,LIBERO evaluation
 robustness,Datum-4B-SFT,Supervised only,LIBERO-Pro,560,365,65.2,,,Robustness evaluation
 robustness,Datum-4B-RL,40 RL updates,LIBERO-Pro,560,396,70.7,,,Robustness evaluation (count inferred from rate and sample size)
-robustness,PEAR-27B,LIBERO only,LIBERO-Pro,560,353,63.0,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,LIBERO only,LIBERO-Pro,560,357,63.8,,,A800 robustness evaluation
 robustness,PEAR-27B,Final,LIBERO-Pro,560,355,63.4,,,Robustness evaluation
 robustness,Datum-4B-SFT,Supervised only,LIBERO-Plus,784,499,63.6,,,Robustness evaluation
 robustness,Datum-4B-RL,40 RL updates,LIBERO-Plus,784,574,73.2,,,Robustness evaluation (count inferred from rate and sample size)
-robustness,PEAR-27B,LIBERO only,LIBERO-Plus,784,478,61.0,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,LIBERO only,LIBERO-Plus,784,473,60.3,,,A800 robustness evaluation
 robustness,PEAR-27B,Final,LIBERO-Plus,784,502,64.0,,,Robustness evaluation
 prompt_probe,Frozen Qwen3.8-27B,Original prompt,LIBERO trials 0-2,120,1,0.8,,,Prompt diagnostic
 prompt_probe,Frozen Qwen3.8-27B,Rules and two examples,LIBERO trials 0-2,120,20,16.7,,,Prompt diagnostic
@@ -30,8 +30,5 @@ gripper_reversal,Datum-4B-SFT,50% SFT,Spatial and Object,100,75,75,,,Gripper rev
 gripper_reversal,Datum-4B-SFT,75% SFT,Spatial and Object,100,86,86,,,Gripper reversal
 gripper_reversal,Datum-4B-SFT,100% SFT,Spatial and Object,100,94,94,,,Gripper reversal
 real_robot,Qwen3.5-4B,Pretrained,Pick and place,20,0,0.0,,,Real-robot evaluation
-real_robot,Qwen3.5-4B,Pretrained,Block stacking,5,0,0.0,,,Real-robot evaluation
 real_robot,Datum-4B-SFT,Supervised only,Pick and place,20,15,75.0,,,Real-robot evaluation
-real_robot,Datum-4B-SFT,Supervised only,Block stacking,5,0,0.0,,,Real-robot evaluation
 real_robot,Datum-4B-RL,40 RL updates,Pick and place,20,15,75.0,,,Real-robot evaluation
-real_robot,Datum-4B-RL,40 RL updates,Block stacking,5,1,20.0,,,Real-robot evaluation
