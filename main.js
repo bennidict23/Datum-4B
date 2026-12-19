@@ -1,0 +1,396 @@
+'use strict';
+const $ = q => document.querySelector(q);
+const $$ = q => Array.from(document.querySelectorAll(q));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const attr = (el, key, value) => el.setAttribute(key, String(value));
+const pressed = (el, val) => attr(el, 'aria-pressed', val);
+const icon = (el, id) => attr(el.querySelector('use'), 'href', '#ico-' + id);
+const timecode = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+function menu(open) {
+  $('#navigation').classList.toggle('open', open);
+  attr($('#menu'), 'aria-expanded', open);
+  icon($('#menu'), open ? 'close' : 'menu');
+}
+$('#menu').onclick = () => menu(!$('#navigation').classList.contains('open'));
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) menu(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#navigation').classList.contains('open')) { menu(false); $('#menu').focus(); }
+});
+const links = $$('nav a');
+function setLocation() {
+  const active = links.filter(a => $(a.hash).getBoundingClientRect().top <= innerHeight * .34).pop() || links[0];
+  for (const link of links) {
+    if (active === link && $('#citation').getBoundingClientRect().top > innerHeight * .4) attr(link, 'aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+addEventListener('scroll', setLocation, {passive:true});
+setLocation();
+
+// Both views use the same pose and camera. This is a rendering, not an experimental view.
+const art = $('#art'), mix = $('#mix');
+function blend(v) {
+  const value = Math.min(100, Math.max(0, Math.round(v)));
+  mix.value = value;
+  mix.style.setProperty('--pos', value + '%');
+  art.style.setProperty('--cut', (value * 1.22 - 11) + '%');
+  art.style.setProperty('--dim', .24 + value * .0076);
+  attr(mix, 'aria-valuetext', value === 0 ? 'Point cloud' : value === 100 ? 'Solid' : value + '% solid');
+}
+mix.oninput = () => blend(+mix.value);
+let animation;
+for (const b of $$('[data-art]')) b.onclick = () => {
+  cancelAnimationFrame(animation);
+  const start = +mix.value, end = +b.dataset.art, t = performance.now();
+  const step = now => {
+    const f = reduced.matches ? 1 : Math.max(0,Math.min(1,(now - t) / 480));
+    blend(start + (end-start) * f*f*(3-2*f));
+    if (f < 1) animation = requestAnimationFrame(step);
+  };
+  animation = requestAnimationFrame(step);
+};
+let drag;
+art.addEventListener('pointerdown', e => {
+  cancelAnimationFrame(animation);
+  if (e.target.closest('.art-ctrl') || !e.isPrimary || e.button !== 0) return;
+  art.setPointerCapture(e.pointerId);
+  drag = {x:e.clientX, value:+mix.value};
+});
+art.onpointermove = e => {
+  if (drag && art.hasPointerCapture(e.pointerId)) blend(drag.value + (e.clientX-drag.x) / art.clientWidth * 142);
+};
+art.onlostpointercapture = () => { drag = null; };
+blend(+mix.value);
+if (!reduced.matches && !location.hash) {
+  const start=performance.now(), end=+mix.value;
+  const reveal=now=>{
+    const pct=Math.min(1,Math.max(0,(now-start)/1450));
+    blend(end + 30*(1-pct)*(1-pct));
+    if(pct<1)animation=requestAnimationFrame(reveal);
+  };
+  animation=requestAnimationFrame(reveal);
+}
+mix.addEventListener('keydown',()=>cancelAnimationFrame(animation));
+const objects = [
+  {id:'strawberry',name:'Strawberry',crop:'16% 38%',zoom:1.87,
+    sft:{take:'st2b26',speed:8,seconds:14},rl:{take:'st2b07',speed:8,crop:'96% 36%',seconds:15}},
+  {id:'bowl',name:'Bowl',crop:'90% 8%',zoom:1.67,
+    sft:{take:'bw2b30',speed:7,seconds:14},rl:{take:'bw2b25',speed:7,crop:'52% 18%',seconds:14}},
+  {id:'toothpaste',name:'Toothpaste',crop:'7% 18%',zoom:1.75,
+    sft:{take:'tp1b29',speed:18,seconds:16},rl:{take:'tp1b11',speed:20,crop:'5% 31%',seconds:16}}
+];
+const gallery = $('#gallery'), viewer = $('#viewer'), movie = $('#movie');
+let model = 'sft', selected = 0;
+const modelName = () => model === 'rl' ? 'Datum-4B-RL' : 'Datum-4B-SFT';
+const clip = ob => 'media/' + model + '-' + ob.id + '-' + ob[model].take;
+const canPreview = matchMedia('(hover:hover) and (pointer:fine)');
+const ensemble=$('#together');
+let groupState='idle';
+function groupLabel(state) {
+  groupState=state;
+  const label={idle:'Play all three',playing:'Pause all',paused:'Resume all',ended:'Replay all'}[state];
+  ensemble.querySelector('span').textContent=label;
+  icon(ensemble,state==='playing'?'pause':'play');
+  gallery.classList.toggle('together',state!=='idle');
+}
+function stopPreviews() {
+  groupLabel('idle');
+  for (const v of $$('.film video')) { v.pause(); v.remove(); }
+  for (const el of $$('.film.playing')) el.classList.remove('playing');
+}
+function pauseAll() {
+  if(groupState!=='playing')return;
+  $$('.film video').forEach(v=>v.pause());
+  groupLabel('paused');
+}
+function playAll() {
+  if(groupState==='playing') { pauseAll();return; }
+  if(groupState!=='paused') {
+    stopPreviews();
+    $$('.film').forEach((film,i)=>{
+      const v=document.createElement('video');
+      v.muted=v.playsInline=true;
+      v.src=clip(objects[i])+'.mp4';
+      v.onplaying=()=>{if(v.isConnected)film.classList.add('playing');};
+      v.ontimeupdate=()=>film.style.setProperty('--progress',(v.currentTime/v.duration*100 || 0)+'%');
+      v.onended=()=>{
+        if(v.isConnected && $$('.film video').every(m=>m.ended))groupLabel('ended');
+      };
+      film.style.setProperty('--progress','0%');
+      film.append(v);
+    });
+  }
+  groupLabel('playing');
+  for (const v of $$('.film video')) {
+    if (!v.ended) v.play().catch(()=>{
+      if(v.isConnected && groupState==='playing') {
+        stopPreviews();
+        selected=0;
+        openVideo();
+      }
+    });
+  }
+}
+ensemble.onclick=playAll;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll()});
+new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)pauseAll()}).observe(gallery);
+const smallGallery=matchMedia('(max-width:740px)');
+smallGallery.addEventListener('change',()=>stopPreviews());
+
+function trialButton(ob, index) {
+  const el = document.createElement('button');
+  el.className = 'trial';
+  const asset = clip(ob);
+  attr(el,'aria-label','Play ' + modelName() + ' · ' + ob.name + ' · Placed');
+  attr(el,'aria-haspopup','dialog');
+  el.innerHTML = '<span class="film"><img loading="lazy" alt="" src="' + asset + '.jpg"><span class="play"><svg><use href="#ico-play"/></svg></span><span class="duration"></span></span>' +
+    '<span class="trial-name">' + ob.name + '<span class="outcome"><svg><use href="#ico-check"/></svg>Placed</span></span>';
+  el.style.setProperty('--crop', ob[model].crop || ob.crop);
+  el.style.setProperty('--zoom', ob.zoom);
+  const film = el.querySelector('.film');
+  film.querySelector('.duration').textContent = ob[model].speed + '×  ·  ' + timecode(ob[model].seconds);
+  let timer;
+  el.addEventListener('pointerenter', () => {
+    if (groupState!=='idle' || !canPreview.matches || reduced.matches || viewer.open) return;
+    timer = setTimeout(() => {
+      if (groupState!=='idle' || !el.matches(':hover') || !el.isConnected || viewer.open) return;
+      stopPreviews();
+      const v = document.createElement('video');
+      v.muted = v.loop = v.playsInline = true;
+      v.src = asset + '.mp4'; film.append(v);
+      v.onplaying = () => { if (v.isConnected) film.classList.add('playing'); };
+      v.play().catch(() => v.remove());
+    },350);
+  });
+  el.onpointerleave = () => { clearTimeout(timer); if(groupState==='idle')stopPreviews(); };
+  el.onclick = () => { selected = index; clearTimeout(timer); stopPreviews(); openVideo(); };
+  return el;
+}
+function fillGallery() {
+  stopPreviews();
+  gallery.replaceChildren(...objects.map(trialButton));
+  for (const b of $$('[data-model]')) pressed(b,b.dataset.model === model);
+}
+function openVideo() {
+  const ob = objects[selected], file = clip(ob);
+  $('#trial-title').textContent = ob.name + ' · ' + modelName();
+  $('#trial-desc').textContent = 'Pick up the ' + ob.name.toLowerCase() + ' and place it in the basket. · ' + ob[model].speed + '× playback';
+  movie.poster = file + '.jpg';
+  movie.src = file + '.mp4';
+  if (!viewer.open) viewer.showModal();
+  movie.play().catch(() => {});
+}
+viewer.querySelector('.icon-only').onclick = () => viewer.close();
+viewer.onclick = e => {
+  if(e.target === viewer) {
+    const r = viewer.getBoundingClientRect();
+    if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) viewer.close();
+  }
+};
+viewer.onclose = () => {
+  movie.pause(); movie.removeAttribute('src'); movie.load();
+  gallery.children[selected]?.focus({preventScroll:true});
+};
+for (const b of $$('[data-model]')) b.onclick = () => {
+  if (model === b.dataset.model) return;
+  const resumeGroup=groupState==='playing';
+  model = b.dataset.model;
+  fillGallery();
+  if(resumeGroup) playAll();
+  if (viewer.open) openVideo();
+};
+fillGallery();
+
+const sim = $('#replay'), scrub = $('#scrub'), playSim = $('#play-sim');
+const steps = [
+  [0,'Move above the chocolate pudding. Keep the gripper open.'],
+  [1.1,'Lower the gripper 12 cm to the grasp point.'],
+  [2.3,'Close in place. To create a miss, the script instead shifts the fingers 3 cm off target.'],
+  [3.5,'Open the empty gripper and lift it 5 cm to try again.'],
+  [4.7,'Move back 2.4 cm along x and 1.8 cm along y while rising 7 cm.'],
+  [5.6,'Lower the open gripper onto the pudding.'],
+  [6.8,'Close the fingers around the pudding.'],
+  [7.9,'Lift 10 cm and check whether the pudding moves with the gripper.'],
+  [9.2,'Raise the pudding another 6.8 cm to clear the rim.'],
+  [10,'Carry the pudding above the basket.'],
+  [12.4,'Lower the pudding and correct the remaining offset.'],
+  [13.7,'Open the fingers to release the pudding into the basket.']
+];
+const chapters = $$('.chapters button');
+function syncReplay() {
+  const t = sim.currentTime;
+  const idx = steps.findLastIndex(([s]) => t >= s);
+  scrub.value = t;
+  scrub.style.setProperty('--pos',t/15.6*100+'%');
+  $('#time').textContent = timecode(t)+' / 0:15';
+  $('#step-title').textContent = 'Step ' + String(idx).padStart(2,'0');
+  $('#step-txt').textContent = steps[idx][1];
+  const chapter = [0,2,3,6,9,11].findLastIndex(j=>idx>=j);
+  chapters.forEach((b,i) => pressed(b,i===chapter));
+}
+// Some static servers do not support byte ranges. Load this short clip
+// as a local blob once if the browser cannot seek to a chapter directly.
+let requestedTime = 3.6;
+let fallbackStarted = false;
+async function jump(t) {
+  requestedTime = t;
+  sim.pause();
+  if (!sim.readyState) return;
+  if (!fallbackStarted && /^https?:/.test(sim.src) &&
+      (!sim.seekable.length || sim.seekable.end(0) === 0)) {
+    fallbackStarted = true;
+    try {
+      const response = await fetch(sim.src);
+      if (!response.ok) throw new Error('Replay unavailable');
+      const file = await response.blob();
+      sim.src = URL.createObjectURL(file);
+      sim.load();
+      return;
+    } catch {
+      sim.controls = true;
+    }
+  }
+  sim.currentTime = t;
+  syncReplay();
+}
+sim.onloadedmetadata = () => jump(requestedTime);
+if (sim.readyState) sim.onloadedmetadata();
+sim.ontimeupdate = syncReplay;
+scrub.oninput = () => jump(+scrub.value);
+for(const btn of chapters) btn.onclick = () => jump(+btn.dataset.sec);
+sim.onclick = playSim.onclick = () => {
+  if (!sim.paused) {sim.pause();return;}
+  if(sim.ended || sim.currentTime >= 15.55) sim.currentTime = 0;
+  sim.play().catch(()=>{sim.controls=true;});
+};
+sim.onplay = sim.onpause = () => {
+  icon(playSim,sim.paused?'play':'pause');
+  attr(playSim,'aria-label',(sim.paused?'Play':'Pause')+' simulation');
+};
+new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)sim.pause();}).observe(sim);
+
+// These are four measured prompt conditions on the same 120 episodes.
+const probes = [['No extra cues',1],['Rules & examples',20],['Object positions',40],['Both cues',58]];
+const cueButtons = $$('.cues button');
+function readProbe() {
+  const id = cueButtons.reduce((n,el,i) => n + (el.matches('[aria-pressed=true]') ? 1<<i : 0),0);
+  const [name,solved]=probes[id];
+  $('#cue-name').textContent=name;
+  $('#cue-score').textContent=solved+' / 120';
+  $('#cue-meter').style.setProperty('--pct',solved/120*100+'%');
+  $('#cue-gap').textContent=Math.round(100*(solved-1)/(93-1))+'%';
+}
+for(const b of cueButtons) b.onclick=()=>{ pressed(b,b.getAttribute('aria-pressed')!=='true'); readProbe(); };
+for(const b of $$('.ctrl-select button')) b.onclick=()=>{
+  const rev=b.dataset.rule==='reversed';
+  for(const other of $$('.ctrl-select button')) pressed(other,b===other);
+  $('#rule-text').textContent=rev?'Close +1   Open −1':'Close −1   Open +1';
+  $('#rule-count').textContent=rev?'Successes out of 100':'Successes out of 800';
+  $('#reverse-view').hidden=!rev;
+  $('#standard-view').hidden=rev;
+};
+
+const metrics = [
+  [[74.3,74,73.1,80.6], 'Success over 2,000 episodes across four suites. One run per model.', $('#bench-title').textContent, $('#bench-text').textContent, $('#bench-rl').textContent],
+  [[65.2,63,63.4,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s final checkpoint solves 61. Changing object appearance reverses the ranking, with 53 successes for Datum and 65 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
+  [[63.6,61,64,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s final checkpoint solves 502.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
+];
+for (const btn of $$('#benchmarks button')) btn.onclick = () => {
+  const [values, note, title, text, rl] = metrics[+btn.dataset.bench];
+  $$('#benchmarks button').forEach(b=>pressed(b,b===btn));
+  $$('.bar-row').forEach((row,i)=>{
+    row.querySelector('i').style.setProperty('--val',values[i]+'%');
+    row.querySelector('b').textContent=values[i].toFixed(1)+'%';
+  });
+  $('#bench-note').textContent=note;
+  $('#bench-title').textContent=title;
+  $('#bench-text').textContent=text;
+  $('#bench-rl').textContent=rl;
+};
+let restore;
+$('#copy').onclick=async()=>{
+  const btn=$('#copy');
+  let success=false;
+  try{ await navigator.clipboard.writeText($('#quickstart').textContent);success=true; }
+  catch{
+    const selection=getSelection(),r=document.createRange();r.selectNodeContents($('#quickstart'));selection.removeAllRanges();selection.addRange(r);
+    try{success=document.execCommand('copy');}catch{}
+    if(success)selection.removeAllRanges();
+  }
+  if(success)icon(btn,'check');
+  btn.querySelector('span').textContent=success?'Copied':'Select and copy';
+  clearTimeout(restore);
+  restore=setTimeout(()=>{btn.querySelector('span').textContent='Copy commands';icon(btn,'copy');},2200);
+};
+
+// The PEAR budget is a pipeline estimate, so only its final checkpoint is shown.
+const plot = $('#plot');
+const costs = [
+  [37.5,74.3,'Datum-4B · SFT only'],
+  [58.2,77.8,'Datum-4B · 10 RL updates'],
+  [80.2,79.8,'Datum-4B · 20 RL updates'],
+  [105.8,81.1,'Datum-4B · 30 RL updates'],
+  [130.1,80.6,'Datum-4B · 40 RL updates'],
+  [50000,73.1,'PEAR-27B · Final']
+];
+let zoom=false,active=0;
+function costNote(index) {
+  active=index;
+  const [hours,score,label] = costs[index];
+  $('#run').textContent = label;
+  $('#cost').textContent = (index===5?'≈50,000':hours) + ' GPU-hours';
+  $('#score').textContent = score.toFixed(1)+'% success';
+  $$('#plot button').forEach((b,i)=>pressed(b,i===index));
+}
+function renderPlot() {
+  const w=plot.clientWidth, h=plot.clientHeight, narrow=w<570;
+  if(!w) return;
+  const l=narrow?34:52, r=w-(narrow?25:30), bottom=h-38;
+  const x = val => l+(r-l)*(zoom ? (val-28)/112 : Math.log(val/21)/Math.log(71000/21));
+  const y = val => bottom-(val-70)/14*(bottom-10);
+  const label=(a,b,t,anchor='middle',cls='')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" class="'+cls+'">'+t+'</text>';
+  const path=(d,c)=>'<path d="'+d+'" class="'+c+'"/>';
+  let svg='';
+  const data=costs.slice(0,zoom?5:6);
+  for(let s=70;s<=84;s+=2) svg+=path('M'+l+' '+y(s)+'H'+r,'tick')+label(l-8,y(s)+4,s+'%','end');
+  const ticks=zoom?(narrow?[40,70,100,130]:[30,50,70,90,110,130]):(narrow?[37.5,500,5000,50000]:[37.5,100,500,2000,10000,50000]);
+  for (const t of ticks) {
+    const key = t===37.5 || t===50000;
+    if (key) svg+='<path d="M'+x(t)+' '+(y(t===37.5?74.3:73.1)+9)+'V'+bottom+'" stroke="#a1b8ac" stroke-dasharray="3 4"/>';
+    svg+=label(x(t),bottom+25,(t===50000?'≈':'')+t.toLocaleString('en-US'),'middle',key?(t===37.5?'flag':'flag pear'):'');
+  }
+  svg+=path('M'+data.slice(0,5).map(d=>x(d[0])+','+y(d[1])).join(' L'),'curve');
+  if(zoom) {
+    data.forEach(([hour,score],i)=>{
+      const above = i!==4 && i!==0;
+      svg+=label(x(hour),y(score)+(above?-19:26),score.toFixed(1)+'%','middle','flag');
+    });
+  } else {
+    svg+=label(x(37.5)+8,y(74.3)+23,narrow?'SFT 74.3%':'Datum-4B · SFT  74.3%','start','flag');
+    svg+=label(x(130.1)+(narrow?9:16),y(80.6)+5,narrow?'+ RL 80.6%':'Datum-4B · 40 RL updates  80.6%','start','flag');
+    svg+=label(x(50000)-12,y(73.1)-10,narrow?'PEAR 73.1%':'PEAR-27B · Final  73.1%','end','flag pear');
+  }
+  plot.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'">'+svg+'</svg>';
+  data.forEach(([hour,score,name],i)=>{
+    const el=document.createElement('button');
+    el.className='pin'+(i===5?' pear':'');
+    el.style.left=(100*x(hour)/w)+'%';el.style.top=(100*y(score)/h)+'%';
+    attr(el,'aria-label',name+', '+(i===5?'approximately ':'')+hour+' H100-equivalent GPU-hours, '+score+'% success');
+    el.onfocus=el.onclick=()=>costNote(i);
+    el.onpointerenter=e=>{if(e.pointerType==='mouse') costNote(i);};
+    plot.append(el);
+  });
+  costNote(active);
+}
+$$('#scale button').forEach(b=>b.onclick=()=>{
+  zoom=b.dataset.zoom==='1';
+  active=zoom?4:0;
+  $$('#scale button').forEach(k=>pressed(k,b===k));
+  $('#scale-label').textContent='H100-equivalent GPU-hours · '+(zoom?'linear':'log')+' scale';
+  $('#scope-note').textContent=zoom?
+    'The line connects measured checkpoints. We report the prespecified 40-update result, even though the score peaks earlier.':
+    'PEAR’s approximate budget covers LIBERO and RoboDojo. A separate cost for the LIBERO-only checkpoint (74.0%) is unavailable.';
+  renderPlot();
+});
+new ResizeObserver(renderPlot).observe(plot);

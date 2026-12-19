@@ -1,0 +1,37 @@
+experiment,model,condition,benchmark,episodes,solved,success_percent,h100_equivalent_gpu_hours,budget_scope,source
+post_training,Datum-4B-SFT,Supervised only,LIBERO,2000,1485,74.3,37.5,General replay generation and SFT,LIBERO evaluation
+post_training,Datum-4B-RL,10 RL updates,LIBERO,2000,1555,77.8,58.2,Cumulative including SFT,LIBERO evaluation
+post_training,Datum-4B-RL,20 RL updates,LIBERO,2000,1595,79.8,80.2,Cumulative including SFT,LIBERO evaluation
+post_training,Datum-4B-RL,30 RL updates,LIBERO,2000,1622,81.1,105.8,Cumulative including SFT,LIBERO evaluation
+post_training,Datum-4B-RL,40 RL updates,LIBERO,2000,1612,80.6,130.1,Cumulative including SFT,LIBERO evaluation
+post_training,PEAR-27B,LIBERO only,LIBERO,2000,1480,74.0,,No separate measured budget,LIBERO evaluation
+post_training,PEAR-27B,Final,LIBERO,2000,1461,73.1,50000,Approximate full pipeline including RoboDojo,LIBERO evaluation
+robustness,Datum-4B-SFT,Supervised only,LIBERO-Pro,560,365,65.2,,,Robustness evaluation
+robustness,Datum-4B-RL,40 RL updates,LIBERO-Pro,560,396,70.7,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,LIBERO only,LIBERO-Pro,560,353,63.0,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,Final,LIBERO-Pro,560,355,63.4,,,Robustness evaluation
+robustness,Datum-4B-SFT,Supervised only,LIBERO-Plus,784,499,63.6,,,Robustness evaluation
+robustness,Datum-4B-RL,40 RL updates,LIBERO-Plus,784,574,73.2,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,LIBERO only,LIBERO-Plus,784,478,61.0,,,Robustness evaluation (count inferred from rate and sample size)
+robustness,PEAR-27B,Final,LIBERO-Plus,784,502,64.0,,,Robustness evaluation
+prompt_probe,Frozen Qwen3.8-27B,Original prompt,LIBERO trials 0-2,120,1,0.8,,,Prompt diagnostic
+prompt_probe,Frozen Qwen3.8-27B,Rules and two examples,LIBERO trials 0-2,120,20,16.7,,,Prompt diagnostic
+prompt_probe,Frozen Qwen3.8-27B,Object positions,LIBERO trials 0-2,120,40,33.3,,,Prompt diagnostic
+prompt_probe,Frozen Qwen3.8-27B,Both cues,LIBERO trials 0-2,120,58,48.3,,,Prompt diagnostic
+prompt_probe,PEAR-27B,LIBERO only,LIBERO trials 0-2,120,93,77.5,,,Prompt diagnostic
+controls,Fixed conventions,Final SFT,LIBERO trials 0-19,800,585,73.1,,,Standard controls
+controls,Datum-4B-SFT,Final SFT,LIBERO trials 0-19,800,595,74.4,,,Standard controls
+gripper_reversal,Fixed conventions,25% SFT,Spatial and Object,100,61,61,,,Gripper reversal
+gripper_reversal,Fixed conventions,50% SFT,Spatial and Object,100,3,3,,,Gripper reversal
+gripper_reversal,Fixed conventions,75% SFT,Spatial and Object,100,1,1,,,Gripper reversal
+gripper_reversal,Fixed conventions,100% SFT,Spatial and Object,100,1,1,,,Gripper reversal
+gripper_reversal,Datum-4B-SFT,25% SFT,Spatial and Object,100,54,54,,,Gripper reversal
+gripper_reversal,Datum-4B-SFT,50% SFT,Spatial and Object,100,75,75,,,Gripper reversal
+gripper_reversal,Datum-4B-SFT,75% SFT,Spatial and Object,100,86,86,,,Gripper reversal
+gripper_reversal,Datum-4B-SFT,100% SFT,Spatial and Object,100,94,94,,,Gripper reversal
+real_robot,Qwen3.5-4B,Pretrained,Pick and place,20,0,0.0,,,Real-robot evaluation
+real_robot,Qwen3.5-4B,Pretrained,Block stacking,5,0,0.0,,,Real-robot evaluation
+real_robot,Datum-4B-SFT,Supervised only,Pick and place,20,15,75.0,,,Real-robot evaluation
+real_robot,Datum-4B-SFT,Supervised only,Block stacking,5,0,0.0,,,Real-robot evaluation
+real_robot,Datum-4B-RL,40 RL updates,Pick and place,20,15,75.0,,,Real-robot evaluation
+real_robot,Datum-4B-RL,40 RL updates,Block stacking,5,1,20.0,,,Real-robot evaluation

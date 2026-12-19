@@ -1,0 +1,13 @@
+Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents
+
+The robot illustration was rendered for this page from the Franka Emika Panda
+visual meshes in Google DeepMind's MuJoCo Menagerie (Apache License 2.0).
+We posed the arm, changed the materials, added a cube and sampled the surfaces
+to construct the point-cloud illustration.
+https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda
+License: panda.txt
+
+The real-robot and LIBERO footage comes from the Datum-4B project.
+
+Inter, Newsreader and IBM Plex Mono are distributed under the SIL Open Font
+License. See inter.txt, newsreader.txt and ibmplexmono.txt in this directory.
