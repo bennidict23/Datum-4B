@@ -5,6 +5,7 @@
     <a href="https://bennidict23.github.io/Datum-4B/">Project page</a> &nbsp;·&nbsp;
     <a href="#checkpoints"><strong>Checkpoints</strong></a> &nbsp;·&nbsp;
     <a href="#install">Quickstart</a> &nbsp;·&nbsp;
+    <a href="examples/real_robot/">Real robot</a> &nbsp;·&nbsp;
     <a href="#run-a-libero-episode">LIBERO</a> &nbsp;·&nbsp;
     <a href="#generate-the-missed-grasp">Generate data</a> &nbsp;·&nbsp;
     <a href="#train-an-agent">SFT</a> &nbsp;·&nbsp;
@@ -70,6 +71,17 @@ python3.12 -m datum inspect examples/recovery/train.jsonl --full
 ```
 
 The model never sees the **Supervised target** during prediction. Run `python -m unittest discover -s tests` to check the example formats offline.
+
+## Try a real observation
+
+Four blocks and two baskets appear in the camera views. Which block matches a basket? [Replay the first move](examples/real_robot/) without hardware or weights, then try your own arm with the same two-view interface.
+
+```bash
+python -m pip install '.[robot]'
+python examples/real_robot/replay.py
+```
+
+The [deployment guide](examples/real_robot/) covers camera alignment, tool calibration and the three methods your driver supplies. The default mode only previews a command.
 
 ## Run a LIBERO episode
 

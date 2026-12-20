@@ -15,6 +15,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 Repository = "https://github.com/bennidict23/Datum-4B"
 
 [project.optional-dependencies]
+robot = ["numpy==1.26.4", "scipy==1.15.3", "pillow>=11"]
 inference = [
     "torch==2.13.0",
     "torchvision==0.28.0",
@@ -53,7 +54,7 @@ sim = [
 datum = "datum.__main__:main"
 
 [tool.setuptools]
-packages = ["datum", "datum.generation", "datum.rl"]
+packages = ["datum", "datum.generation", "datum.rl", "datum.real_robot"]
 
 [tool.setuptools.package-data]
 datum = ["libero_prompt.txt"]
