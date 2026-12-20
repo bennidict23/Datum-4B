@@ -365,7 +365,7 @@
           <p>We removed every knob-turning example and gave the agent 20 RL updates on all tasks. It still solved zero of 20 held-out stove trials. The agent with those examples solved 16.</p>
         </details>
         <details><summary>What changes when the agent moves to a real robot?</summary>
-          <p>We calibrate the cameras and translate the model’s commands to the arm’s control interface. For pick-and-place, we shift the wrist image based on gripper height. For color matching, we use a fixed vertical shift. The model weights stay fixed.</p>
+          <p>We align the wrist images with the simulated view using a fixed calibration for each camera setup. We also translate the model’s commands to the arm’s control interface. The model weights stay fixed.</p>
           <p>The robot gets camera images, its own state and instructions. Object positions from the simulator are only used to generate training labels.</p>
         </details>
         <details><summary>How much compute does inference take?</summary>
