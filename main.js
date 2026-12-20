@@ -321,7 +321,7 @@ $('#copy').onclick=async()=>{
   if(success)icon(btn,'check');
   btn.querySelector('span').textContent=success?'Copied':'Select and copy';
   clearTimeout(restore);
-  restore=setTimeout(()=>{btn.querySelector('span').textContent='Copy commands';icon(btn,'copy');},2200);
+  restore=setTimeout(()=>{btn.querySelector('span').textContent='Copy link';icon(btn,'copy');},2200);
 };
 
 // The LIBERO-only cost for PEAR is an estimate based on its share of updates.

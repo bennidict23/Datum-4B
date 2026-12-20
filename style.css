@@ -475,3 +475,40 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
   .bar .cite{padding:0 9px}
   .bar .cite svg{display:none}
 }
+
+/* Project title and author information */
+.byline{display:grid;grid-template-columns:repeat(4,max-content);column-gap:clamp(12px,1.28vw,23px);row-gap:6px;margin-top:21px;font-size:clamp(.86rem,1.06vw,.99rem);line-height:1.35;letter-spacing:-.02em;font-weight:510}
+.byline span{white-space:nowrap}
+.byline sup,.affiliations sup{color:var(--accent);font-size:.72em;vertical-align:super;line-height:0;font-weight:550;letter-spacing:0}
+.byline sup{margin-left:2px}
+.affiliations{border:0;margin:4px 0 0}
+.affiliations summary{display:inline-flex;gap:6px;padding:7px 0;font-size:.87rem}
+.affiliations summary:after{font-size:1rem}
+.affiliations ul,.affiliations p{list-style:none;margin:4px 0 0;padding:0;font-size:.88rem;line-height:1.65;color:var(--sub)}
+.affiliations ul{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.hero .lede{margin-top:13px}
+.actions{margin-top:24px}
+.actions .preprint span{color:var(--mute);font-weight:450;font-size:.85em;margin-left:-2px}
+.paper-row h3{max-width:46ch;font-size:clamp(1.12rem,1.6vw,1.42rem);font-weight:540;line-height:1.3;letter-spacing:-.03em;text-wrap:balance}
+.paper-row .availability{font-size:1rem;max-width:58ch}
+#citation .section-head{flex-wrap:wrap}
+#citation pre{padding:16px 20px}
+@media(max-width:1120px) and (min-width:741px){
+ .byline{display:flex;flex-wrap:wrap;gap:6px 14px}
+ .affiliations ul{grid-template-columns:1fr}
+ .actions a.btn{padding:0 14px;font-size:.94rem;gap:8px}
+}
+@media(max-width:740px){
+ .byline{display:flex;flex-wrap:wrap;gap:5px 13px;margin-top:17px}
+ .affiliations ul{grid-template-columns:1fr}
+ .hero .lede{margin-top:9px}
+ .actions{margin-top:18px;gap:10px}
+ .actions a.btn{height:46px;padding:0 14px;gap:8px;font-size:.92rem}
+ #citation pre{padding:12px 14px}
+}
+@media(max-width:370px){
+ .actions a.btn{font-size:.84rem;padding:0 10px;gap:6px}
+}
+@media(min-width:360px) and (max-width:488px), (min-width:741px) and (max-width:1000px){
+ .byline{display:grid;grid-template-columns:repeat(3,max-content);column-gap:12px}
+}

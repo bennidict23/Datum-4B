@@ -7,23 +7,34 @@
   <meta name="description" content="Datum-4B learns to control a robot from scripted actions in simulation. After 37.5 H100-equivalent GPU-hours of supervised fine-tuning, it reaches 74.3% on LIBERO and completes 15 of 20 real pick-and-place trials.">
   <meta name="theme-color" content="#fbfcfa">
   <meta name="citation_title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
+  <meta name="citation_author" content="Chubin Zhang">
+  <meta name="citation_author" content="Zhibin Wang">
+  <meta name="citation_author" content="He Zhu">
+  <meta name="citation_author" content="Xingrui Yu">
+  <meta name="citation_author" content="Yikai Zhao">
+  <meta name="citation_author" content="Yuhan Chen">
+  <meta name="citation_author" content="Bo An">
+  <meta name="citation_author" content="Lingkai Kong">
+  <link rel="canonical" href="https://bennidict23.github.io/Datum-4B/">
+  <meta property="og:url" content="https://bennidict23.github.io/Datum-4B/">
   <meta property="og:title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
   <meta property="og:description" content="Datum-4B learns to control a robot from scripted actions in simulation. After 37.5 H100-equivalent GPU-hours of supervised fine-tuning, it reaches 74.3% on LIBERO and completes 15 of 20 real pick-and-place trials.">
 
   <meta property="og:type" content="article">
 
-  <meta property="og:image" content="media/datum-4b.jpg">
+  <meta property="og:image" content="https://bennidict23.github.io/Datum-4B/media/datum-4b.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Datum-4B. A robot-use agent trained in simulation on a Franka arm.">
+  <meta name="twitter:title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="media/datum-4b.jpg">
+  <meta name="twitter:image" content="https://bennidict23.github.io/Datum-4B/media/datum-4b.jpg">
   <link rel="icon" type="image/svg+xml" href="media/mark.svg">
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"ScholarlyArticle","headline":"Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents","alternateName":"Datum-4B","inLanguage":"en","keywords":["robot-use agent","sim-to-real transfer","robot manipulation","supervised fine-tuning","LIBERO","vision-language model","robot-use reinforcement learning","simulator supervision"],"about":"Training a direct-control robot-use agent from actions scripted in simulation.","abstract":"Datum-4B learns to control a robot from scripted actions in simulation. After 37.5 H100-equivalent GPU-hours of supervised fine-tuning, it reaches 74.3% on LIBERO and completes 15 of 20 real pick-and-place trials.","hasPart":{"@type":"Dataset","name":"Datum-4B evaluation results","description":"Simulation and real-robot trials, prompt experiments and instruction-following tests.","distribution":{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"results.csv"}}}
+    {"@context":"https://schema.org","@type":"ScholarlyArticle","headline":"Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents","alternateName":"Datum-4B","inLanguage":"en","keywords":["robot-use agent","sim-to-real transfer","robot manipulation","supervised fine-tuning","LIBERO","vision-language model","robot-use reinforcement learning","simulator supervision"],"about":"Training a direct-control robot-use agent from actions scripted in simulation.","abstract":"Datum-4B learns to control a robot from scripted actions in simulation. After 37.5 H100-equivalent GPU-hours of supervised fine-tuning, it reaches 74.3% on LIBERO and completes 15 of 20 real pick-and-place trials.","hasPart":{"@type":"Dataset","name":"Datum-4B evaluation results","description":"Simulation and real-robot trials, prompt experiments and instruction-following tests.","distribution":{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://bennidict23.github.io/Datum-4B/results.csv"}},"url":"https://bennidict23.github.io/Datum-4B/","author":[{"@type":"Person","name":"Chubin Zhang","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"},{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Zhibin Wang","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"}]},{"@type":"Person","name":"He Zhu","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"},{"@type":"Organization","name":"Peking University"}]},{"@type":"Person","name":"Xingrui Yu","affiliation":[{"@type":"Organization","name":"A*STAR, Singapore"}]},{"@type":"Person","name":"Yikai Zhao","affiliation":[{"@type":"Organization","name":"Sun Yat-sen University"}]},{"@type":"Person","name":"Yuhan Chen","affiliation":[{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Bo An","affiliation":[{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Lingkai Kong","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"}]}]}
   </script>
   <script src="main.js" defer></script>
 </head>
@@ -67,11 +78,31 @@
         <p class="kicker"><span></span> Simulation to reality</p>
         <h1>Datum<em>-4B</em></h1>
         <p class="subtitle">A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</p>
-        <p class="lede">In <strong>37.5 H100-equivalent GPU-hours</strong>, we taught a 4B vision-language model to control a real robot. Scripts in simulation supplied every robot action. We used no human demonstrations or teacher model.</p>
-
+        <div class="byline" role="group" aria-label="Authors">
+          <span>Chubin Zhang<sup>1,2</sup></span>
+          <span>Zhibin Wang<sup>1</sup></span>
+          <span>He Zhu<sup>1,3</sup></span>
+          <span>Xingrui Yu<sup>4</sup></span>
+          <span>Yikai Zhao<sup>5</sup></span>
+          <span>Yuhan Chen<sup>2</sup></span>
+          <span>Bo An<sup>2</sup></span>
+          <span>Lingkai Kong<sup>1†</sup></span>
+        </div>
+        <details class="affiliations">
+          <summary>Affiliations</summary>
+          <ul>
+            <li><sup>1</sup> The University of Hong Kong</li>
+            <li><sup>2</sup> Nanyang Technological University</li>
+            <li><sup>3</sup> Peking University</li>
+            <li><sup>4</sup> A*STAR, Singapore</li>
+            <li><sup>5</sup> Sun Yat-sen University</li>
+          </ul>
+          <p><sup>†</sup> Corresponding author</p>
+        </details>
+        <p class="lede">After <strong>37.5 H100-equivalent GPU-hours</strong> of fine-tuning in simulation, Datum-4B completed <strong>15 of 20</strong> pick-and-place trials on a real robot. We generated the training actions with scripts, without human demonstrations or a teacher model.</p>
         <div class="actions">
-          <a class="btn solid" href="https://github.com/bennidict23/Datum-4B" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>GitHub</a>
-          <a class="btn" href="#demos"><svg><use href="#ico-play"/></svg>Watch demos</a>
+          <a class="btn solid" href="#demos"><svg><use href="#ico-play"/></svg>Watch demos</a>
+          <a class="btn preprint" href="#citation"><svg><use href="#ico-paper"/></svg>arXiv <span>soon</span></a>
         </div>
       </div>
       <figure class="stage" aria-label="Interactive illustration of the Franka Panda used in simulation">
@@ -153,7 +184,7 @@
         <div class="copy">
           <h3>A missed grasp, step by step</h3>
           <p>In this example, we move the gripper 3 cm off target before it closes. The fingers close on empty space. The script checks the contact state, opens the fingers and lifts the gripper for another attempt.</p>
-          <p>We keep the image of the missed grasp and pair it with the corrective action. The deliberate mistake itself never becomes a training target.</p>
+          <p>If the script goes on to complete the task, we pair the image of the missed grasp with the corrective action. The deliberate mistake itself never becomes a training target.</p>
           <p>We fine-tune Qwen3.5-4B on examples like this. Given the task, two camera views, the robot state and a guide to the controls, it writes the next motion and gripper command in text.</p>
           <details><summary>How did we generate the data?</summary><p>Scripts for six skill families generated 69,177 distinct observation–action pairs across 2,543 layouts. The 40 LIBERO tasks are the same ones we evaluate on. We exclude evaluation layouts and near-duplicates from supervised training.</p><p>Robot examples make up 70% of the training mixture. For the rest, we ask the pretrained model to answer general questions and replay its answers during fine-tuning.</p></details>
         </div>
@@ -238,7 +269,7 @@
         <h2>Does the agent still read the manual?</h2>
         <p>Suppose <strong>−1</strong> closes the gripper. An agent that reads the instructions and one that always writes −1 can both pick up the same cup. What happens when the manual says <strong>+1</strong> instead?</p>
         <p>We trained two agents on identical trajectories. One always saw the same controls. For Datum-4B-SFT we varied other conventions, such as the coordinate frame. Neither saw the gripper reversal.</p>
-        <p>Under standard controls they finished ten successes apart in 800 episodes. From the first checkpoint to the last, success under the reversed rule <strong>fell from 61% to 1%</strong> with fixed controls and <strong>rose from 54% to 94%</strong> with varied controls.</p>
+        <p>With the original controls, the two agents solved 585 and 595 of the same 800 trials. From the first checkpoint to the last, success under the reversed rule <strong>fell from 61% to 1%</strong> with fixed controls and <strong>rose from 54% to 94%</strong> with varied controls.</p>
         <details><summary>What if the gripper needs a larger number?</summary><p>Changing the sign swaps two familiar values. Requiring −5 to close introduces a magnitude the model never wrote in the gripper field. Datum-4B-SFT fails all 100 trials with the new rule alone. Adding one worked example brings it to 91 successes.</p><p>Examples can also hurt. On a different test where the axes rotate with the wrist, the RL checkpoint falls from 75 successes to 54 when given an example.</p></details>
       </div>
       <figure class="chart" aria-labelledby="control-title">
@@ -301,23 +332,18 @@
 
   <section id="citation" class="section">
     <div class="wrap">
-      <div class="section-head"><h2>Code &amp; resources</h2><button class="btn small" id="copy"><svg><use href="#ico-copy"/></svg><span aria-live="polite">Copy commands</span></button></div>
+      <div class="section-head"><h2>Paper &amp; resources</h2><button class="btn small" id="copy"><svg><use href="#ico-copy"/></svg><span aria-live="polite">Copy link</span></button></div>
       <div class="paper-row">
         <div>
-          <h3>Try the missed grasp</h3>
-          <p>Inspect the two camera views and the target action with Python alone. The GitHub guide also covers prediction and evaluation for both checkpoints.</p>
+          <h3>Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</h3>
+          <p class="availability">The arXiv preprint, code and model checkpoints will be linked here when they are public.</p>
         </div>
         <div class="resource-links">
-          <a href="https://github.com/bennidict23/Datum-4B" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>GitHub</a>
-          <a href="https://github.com/bennidict23/Datum-4B#checkpoints" target="_blank" rel="noopener">Checkpoints ↗</a>
+          <a class="arxiv-search" href="https://arxiv.org/search/?query=Datum+Native+Robot-Use+Agents&amp;searchtype=title" target="_blank" rel="noopener"><svg><use href="#ico-paper"/></svg>Search arXiv ↗</a>
           <a href="results.csv" download="datum-4b-results.csv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>Results CSV</a>
-
         </div>
       </div>
-      <pre><code id="quickstart">git clone https://github.com/bennidict23/Datum-4B.git
-cd Datum-4B
-python3.12 -m datum inspect examples/recovery/train.jsonl --full</code></pre>
-
+      <pre><code id="quickstart">https://bennidict23.github.io/Datum-4B/</code></pre>
     </div>
   </section>
 </main>
