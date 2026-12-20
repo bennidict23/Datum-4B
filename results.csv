@@ -29,3 +29,12 @@ gripper_reversal,Datum-4B-SFT,100% SFT,Spatial and Object,100,94,94,,,Gripper re
 real_robot,Qwen3.5-4B,Pretrained,Pick and place,20,0,0.0,,,Real-robot evaluation
 real_robot,Datum-4B-SFT,Supervised only,Pick and place,20,15,75.0,,,Real-robot evaluation
 real_robot,Datum-4B-RL,40 RL updates,Pick and place,20,15,75.0,,,Real-robot evaluation
+real_robot,Qwen3.5-4B,No color cue,Color-matched placement,10,0,0.0,,,Real-robot evaluation
+real_robot,Datum-4B-SFT,No color cue,Color-matched placement,10,2,20.0,,,Real-robot evaluation
+real_robot,Datum-4B-RL,No color cue,Color-matched placement,10,4,40.0,,,Real-robot evaluation
+real_robot,Qwen3.5-4B,Yellow block,Color-matched placement,5,0,0.0,,,Real-robot evaluation
+real_robot,Datum-4B-SFT,Yellow block,Color-matched placement,5,5,100.0,,,Real-robot evaluation
+real_robot,Datum-4B-RL,Yellow block,Color-matched placement,5,5,100.0,,,Real-robot evaluation
+real_robot,Qwen3.5-4B,Yellow basket,Color-matched placement,5,0,0.0,,,Real-robot evaluation
+real_robot,Datum-4B-SFT,Yellow basket,Color-matched placement,5,5,100.0,,,Real-robot evaluation
+real_robot,Datum-4B-RL,Yellow basket,Color-matched placement,5,5,100.0,,,Real-robot evaluation

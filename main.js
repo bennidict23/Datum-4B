@@ -394,3 +394,139 @@ $$('#scale button').forEach(b=>b.onclick=()=>{
   renderPlot();
 });
 new ResizeObserver(renderPlot).observe(plot);
+
+// Each camera pair is the observation at one decision. The final pair is held for inspection.
+{
+  const screen = $('.match-screen');
+  const video = $('#match-video');
+  const choices = $$('.match-info [data-steps]');
+  const slider = $('#match-step');
+  const play = $('#play-match');
+  const expand = $('#expand-match');
+  const error = $('#match-error');
+  const tasks = {
+    pair: $('#match-task').textContent,
+    block: 'The instruction tells the robot to pick up the yellow block. It then has to choose the basket that matches the block.',
+    basket: 'The instruction names the yellow basket. The robot has to choose the matching block from the four on the table and place it in that basket.'
+  };
+  const prompts = {
+    pair: $('#match-prompt').textContent,
+    block: 'pick up the yellow block, then put it into the basket that is the same color as this block',
+    basket: 'pick up the block that is the same color as the yellow basket, then put it into the yellow basket'
+  };
+  const secondsPerStep = 0.5;
+  const format = n => String(n).padStart(2, '0');
+  let source = video.getAttribute('src');
+  let pendingTime = null;
+  let loading = null;
+  let localUrl = null;
+  function syncStep() {
+    const count = Number(slider.max);
+    const step = Math.min(count, 1 + Math.floor((pendingTime ?? video.currentTime) / secondsPerStep));
+    slider.value = step;
+    attr(slider, 'aria-valuetext', 'Observation ' + step + ' of ' + count);
+    slider.style.setProperty('--pos', (step - 1) * 100 / (count - 1) + '%');
+    $('#match-count').textContent = format(step) + ' / ' + format(count);
+  }
+  function syncPlay() {
+    icon(play, video.paused ? 'play' : 'pause');
+    attr(play, 'aria-label', (video.paused ? 'Play' : 'Pause') + ' color matching');
+  }
+  function failed() { error.hidden = false; syncPlay(); }
+  function start() {
+    pauseAll();
+    sim.pause();
+    error.hidden = true;
+    if (video.ended) video.currentTime = 0;
+    video.play().catch(e => { if (e.name !== 'AbortError') failed(); });
+  }
+  video.onplay = video.onpause = syncPlay;
+  video.ontimeupdate = video.onseeked = syncStep;
+  video.onended = () => { syncStep(); syncPlay(); };
+  video.onerror = failed;
+  play.onclick = video.onclick = () => video.paused ? start() : video.pause();
+  // A static host without byte ranges can play a clip but cannot seek in it.
+  // Only on those hosts, use a local copy when the viewer first scrubs.
+  async function seek() {
+    if (pendingTime === null || loading || !video.readyState) return;
+    if (pendingTime > 0 && /^https?:/.test(video.src) &&
+        (!video.seekable.length || !video.seekable.end(0))) {
+      const request = new AbortController();
+      loading = request;
+      try {
+        const response = await fetch(source, {signal:request.signal});
+        if (!response.ok) throw new Error('Replay unavailable');
+        const data = await response.blob();
+        if (request.signal.aborted) return;
+        localUrl = URL.createObjectURL(data);
+        video.src = localUrl;
+      } catch (e) {
+        if (e.name !== 'AbortError') { pendingTime = null; failed(); }
+      } finally {
+        if (loading === request) loading = null;
+      }
+      return;
+    }
+    video.currentTime = pendingTime;
+    pendingTime = null;
+    syncStep();
+  }
+  video.onloadedmetadata = seek;
+  slider.oninput = () => {
+    video.pause();
+    pendingTime = (Number(slider.value) - 1) * secondsPerStep;
+    syncStep();
+    if (!video.readyState && video.networkState !== video.NETWORK_LOADING) video.load();
+    seek();
+  };
+  for (const a of choices) {
+    a.onclick = e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const url = a.getAttribute('href');
+      const [, task, stage] = url.match(/match-(pair|block|basket)-(rl|sft)\.mp4$/);
+      if (source !== url) {
+        video.pause();
+        loading?.abort();
+        loading = null;
+        pendingTime = null;
+        if (localUrl) URL.revokeObjectURL(localUrl);
+        localUrl = null;
+        source = url;
+        choices.forEach(c => c.removeAttribute('aria-current'));
+        attr(a, 'aria-current', 'true');
+        const cue = a.closest('tr').querySelector('th').textContent;
+        const label = (stage === 'rl' ? 'SFT + RL' : 'SFT only') + ' · ' + cue;
+        $('#match-label').textContent = label;
+        $('#match-task').textContent = tasks[task];
+        $('#match-prompt').textContent = prompts[task];
+        attr(video, 'aria-label', label + '. External and wrist camera observations.');
+        $('#match-error a').href = url;
+        slider.max = a.dataset.steps;
+        video.removeAttribute('poster');
+        video.src = url;
+        syncStep();
+      } else if (video.readyState) {
+        video.currentTime = 0;
+      }
+      const r = screen.getBoundingClientRect();
+      if (r.top < $('#site-header').offsetHeight || r.bottom > innerHeight) {
+        screen.scrollIntoView({block:'center',behavior:reduced.matches ? 'instant' : 'smooth'});
+      }
+      start();
+    };
+  }
+  if (screen.requestFullscreen && document.fullscreenEnabled) {
+    expand.onclick = () => document.fullscreenElement ? document.exitFullscreen() : screen.requestFullscreen();
+    document.addEventListener('fullscreenchange', () => attr(expand,'aria-label',
+      document.fullscreenElement === screen ? 'Exit full screen' : 'Full screen'));
+  } else if (video.webkitEnterFullscreen) {
+    expand.onclick = () => { start(); video.webkitEnterFullscreen(); };
+  } else expand.hidden = true;
+  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) video.pause(); }).observe(screen);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
+  sim.addEventListener('play', () => video.pause());
+  gallery.addEventListener('play', () => video.pause(), true);
+  movie.addEventListener('play', () => video.pause());
+  syncStep();
+}

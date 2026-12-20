@@ -127,7 +127,8 @@
     <div class="wrap">
       <div class="section-head">
         <div><h2>Zero-shot on a real robot</h2>
-        <p>Trained on a simulated Franka. Tested on a different arm with the same weights.</p></div>
+        <p>Trained on a simulated Franka. Tested on a different arm with the same weights.</p>
+        <a class="match-link" href="#color-matching">Watch color matching <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12m-5-5 5 5 5-5"/></svg></a></div>
         <div class="demo-actions">
         <button id="together" class="btn small"><svg><use href="#ico-play"/></svg><span>Play all three</span></button>
         <div class="switch" role="group" aria-label="Robot checkpoint" id="checkpoint">
@@ -141,10 +142,10 @@
       </div>
       <div class="real">
         <div>
-          <h3>Seven objects, 20 trials per model</h3>
+          <h3>Pick-and-place across seven objects</h3>
           <p>To succeed, the robot had to pick up the requested object and release it into the basket. Both Datum checkpoints completed <strong>15 of 20</strong> trials.</p>
         </div>
-        <table aria-label="Real robot successes out of all trials">
+        <table aria-label="Real robot pick-and-place successes out of all trials">
           <thead><tr><th scope="col">Model</th><th scope="col">Pick &amp; place</th></tr></thead>
           <tbody>
             <tr><th scope="row">Qwen3.5-4B</th><td>0/20</td></tr>
@@ -154,6 +155,55 @@
         </table>
       </div>
       <noscript><p>Watch the supervised checkpoint pick up a <a href="media/sft-strawberry-st2b26.mp4">strawberry</a> or a <a href="media/sft-toothpaste-tp1b29.mp4">tube of toothpaste</a>.</p></noscript>
+      <section id="color-matching" aria-labelledby="matching-title">
+        <div class="match-intro">
+          <p class="kicker"><span></span>Color-matched placement</p>
+          <h3 id="matching-title">Which block goes in which basket?</h3>
+          <p id="match-task">Only one color appears on both a block and a basket. The robot has to find the matching pair among four blocks and two baskets without being told the color.</p>
+        </div>
+        <figure class="match-player">
+          <div class="match-screen">
+            <div class="pair">
+              <video id="match-video" muted playsinline preload="none" width="1024" height="512"
+                poster="media/match-pair-rl.jpg" src="media/match-pair-rl.mp4"
+                aria-label="SFT + RL without a color cue. External and wrist camera observations."></video>
+              <span>External</span><span>Wrist</span>
+            </div>
+            <div class="transport">
+              <button id="play-match" aria-label="Play color matching"><svg><use href="#ico-play"/></svg></button>
+              <input type="range" id="match-step" aria-label="Color matching observation" min="1" max="15" step="1" value="1">
+              <span id="match-count">01 / 15</span>
+              <button id="expand-match" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+            </div>
+          </div>
+          <figcaption>
+            <strong id="match-label" aria-live="polite">SFT + RL · No color cue</strong>
+            <span>Camera frames at each step, up to placement</span>
+          </figcaption>
+          <p id="match-error" role="status" hidden>Playback unavailable. <a href="media/match-pair-rl.mp4">Open the recording</a></p>
+        </figure>
+        <div class="match-info">
+          <table aria-label="Color-matched placement, successes per trial. Play a selected success by choosing a Datum score.">
+            <thead><tr><th scope="col">Color cue</th><th scope="col"><abbr title="Qwen3.5-4B">Base</abbr></th><th scope="col">SFT</th><th scope="col">SFT + RL</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">No color cue</th><td>0/10</td>
+                <td><a href="media/match-pair-sft.mp4" data-steps="17" aria-label="Play SFT only, no color cue, 2 of 10"><svg><use href="#ico-play"/></svg>2/10</a></td>
+                <td><a href="media/match-pair-rl.mp4" data-steps="15" aria-label="Play SFT plus RL, no color cue, 4 of 10" aria-current="true"><svg><use href="#ico-play"/></svg>4/10</a></td></tr>
+              <tr><th scope="row">Yellow block</th><td>0/5</td>
+                <td><a href="media/match-block-sft.mp4" data-steps="14" aria-label="Play SFT only, yellow block, 5 of 5"><svg><use href="#ico-play"/></svg>5/5</a></td>
+                <td><a href="media/match-block-rl.mp4" data-steps="16" aria-label="Play SFT plus RL, yellow block, 5 of 5"><svg><use href="#ico-play"/></svg>5/5</a></td></tr>
+              <tr><th scope="row">Yellow basket</th><td>0/5</td>
+                <td><a href="media/match-basket-sft.mp4" data-steps="18" aria-label="Play SFT only, yellow basket, 5 of 5"><svg><use href="#ico-play"/></svg>5/5</a></td>
+                <td><a href="media/match-basket-rl.mp4" data-steps="15" aria-label="Play SFT plus RL, yellow basket, 5 of 5"><svg><use href="#ico-play"/></svg>5/5</a></td></tr>
+            </tbody>
+          </table>
+          <p class="match-hint">Select a score to replay a successful trial.</p>
+          <details>
+            <summary>Instruction for this trial</summary>
+            <p id="match-prompt">Look at the two baskets and the four blocks on the table. Only one color appears on both a block and a basket. Identify that color first. Pick up only the block of that color and place it into the basket of the same color. Keep this target color throughout the task.</p>
+          </details>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -315,7 +365,7 @@
           <p>We removed every knob-turning example and gave the agent 20 RL updates on all tasks. It still solved zero of 20 held-out stove trials. The agent with those examples solved 16.</p>
         </details>
         <details><summary>What changes when the agent moves to a real robot?</summary>
-          <p>We calibrate the cameras, crop and shift the wrist image based on gripper height, and translate commands between the LIBERO interface and the physical arm. The model weights stay fixed.</p>
+          <p>We calibrate the cameras and translate the model’s commands to the arm’s control interface. For pick-and-place, we shift the wrist image based on gripper height. For color matching, we use a fixed vertical shift. The model weights stay fixed.</p>
           <p>The robot gets camera images, its own state and instructions. Object positions from the simulator are only used to generate training labels.</p>
         </details>
         <details><summary>How much compute does inference take?</summary>

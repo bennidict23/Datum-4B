@@ -512,3 +512,63 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
 @media(min-width:360px) and (max-width:488px), (min-width:741px) and (max-width:1000px){
  .byline{display:grid;grid-template-columns:repeat(3,max-content);column-gap:12px}
 }
+
+/* Synchronized observations from the two real-robot cameras. */
+.match-link{display:inline-flex;align-items:center;gap:6px;color:var(--em);font-size:.95rem;font-weight:550;text-decoration:none;margin-top:9px}
+.match-link:hover{text-decoration:underline}
+.match-link svg{width:14px;height:14px}
+#color-matching{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(375px,1fr);grid-template-areas:"player intro" "player results";column-gap:clamp(32px,5vw,80px);align-items:start;align-content:center;margin-top:clamp(36px,4vw,58px);border-top:1px solid var(--line);padding-top:clamp(44px,5vw,74px);scroll-margin-top:6px}
+.match-intro{grid-area:intro;align-self:end}
+.match-intro .kicker{margin-bottom:13px}
+#matching-title{font-size:clamp(1.7rem,2.4vw,2.2rem);font-weight:535;line-height:1.12;letter-spacing:-.053em;text-wrap:balance}
+.match-intro p:last-child{margin-top:14px;color:var(--sub);line-height:1.55;font-size:1.02rem;text-wrap:pretty}
+.match-player{grid-area:player;min-width:0;align-self:center}
+.match-screen{overflow:hidden;border-radius:12px;background:#172621}
+.match-player video{height:auto}
+.match-player .transport input{min-width:32px;--pos:0%}
+.match-player .transport svg{width:19px;height:19px}
+.match-player .transport button:hover{color:#9af2cc}
+.match-player figcaption{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;margin-top:13px;font-size:.9rem;line-height:1.45;color:var(--mute)}
+.match-player figcaption strong{font-size:.98rem;font-weight:560}
+.match-screen:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center}
+.match-screen:fullscreen .pair{border-radius:0;max-width:calc((100dvh - 50px)*2);width:100%;margin-inline:auto}
+.match-screen:fullscreen .transport{border-radius:0}
+.match-info{grid-area:results;margin-top:25px}
+.match-info table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+.match-info th,.match-info td{padding:4px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:475}
+.match-info thead th{font-size:.9rem;color:var(--mute);padding:0 0 9px}
+.match-info abbr{cursor:help;text-underline-offset:3px}
+.match-info th:first-child{text-align:left;width:36%}
+.match-info td:nth-child(2),.match-info th:nth-child(2){text-align:center}
+.match-info th:nth-child(n+3),.match-info td:nth-child(n+3){width:24%;text-align:center}
+.match-info a{display:inline-flex;gap:7px;align-items:center;justify-content:center;width:82px;max-width:100%;height:37px;border-radius:7px;color:var(--em);text-decoration:none;font-weight:590}
+.match-info a svg{width:13px;height:13px}
+.match-info a:hover{background:#e6f4ef}
+.match-info a[aria-current]{background:var(--accent);color:white}
+.match-hint,#match-error{font-size:.89rem;color:var(--mute);line-height:1.5;margin-top:10px}
+.match-info details{margin:15px 0 0;border-top:0}
+.match-info summary{justify-content:flex-start;padding:4px 0;gap:9px;font-size:.94rem}
+#match-prompt{font-size:1.12rem;line-height:1.48;font-family:Newsreader,Georgia,serif;font-style:italic;margin-top:10px;padding-left:14px;border-left:2px solid var(--accent)}
+@media(max-width:1040px){
+  #color-matching{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "player" "results";row-gap:22px;justify-items:center}
+  .match-intro,.match-info,.match-player{width:100%;max-width:680px}
+  .match-info{margin-top:2px}
+  #matching-title{font-size:clamp(1.65rem,4.4vw,2.1rem)}
+}
+@media(max-width:740px){
+  #color-matching{padding-top:34px;row-gap:18px}
+  .match-intro .kicker{margin-bottom:10px}
+  .match-intro p:last-child{font-size:1rem;margin-top:10px}
+  .match-player figcaption{font-size:.82rem;margin-top:10px}
+  .match-player .transport{padding:5px 10px;gap:9px;font-size:.75rem}
+  .match-player .pair span{font-size:.61rem;letter-spacing:.04em;padding:3px 6px;top:auto;bottom:4%}
+  .match-info a{width:66px;gap:4px;height:40px}
+  .match-info table{font-size:.92rem}
+  .match-info thead th{font-size:.83rem}
+  .match-info th:first-child{width:33%}
+}
+@media(max-width:374px){
+  .match-info table{font-size:.83rem}
+  .match-info thead th{font-size:.76rem}
+  .match-info a{width:58px}
+}
