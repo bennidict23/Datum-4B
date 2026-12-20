@@ -11,3 +11,12 @@ build/
 dist/
 data/
 .datum-rl/
+.env
+.env.*
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.log
+wandb/
+.cache/
