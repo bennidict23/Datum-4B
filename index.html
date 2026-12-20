@@ -179,28 +179,27 @@
         <div class="reading" aria-live="polite" aria-atomic="true">
           <span id="run">Datum-4B · SFT only</span><span id="cost">37.5 GPU-hours</span><span id="score">74.3% success</span>
         </div>
-        <p class="note" id="scope-note">PEAR’s approximate budget covers LIBERO and RoboDojo. A separate cost for the LIBERO-only checkpoint (74.0%) is unavailable.</p>
+        <p class="note" id="scope-note">We estimate 33,000 GPU-hours for PEAR’s LIBERO-only checkpoint from 225 of 340 updates in its 50,000 GPU-hour run, assuming equal cost per update.</p>
       </figure>
       <div class="result-grid" id="benchmarks-section">
         <div class="bench">
           <div class="switch" role="group" aria-label="Benchmark" id="benchmarks"><button data-bench="0" aria-pressed="true">LIBERO</button><button data-bench="1" aria-pressed="false">LIBERO-Pro</button><button data-bench="2" aria-pressed="false">LIBERO-Plus</button></div>
           <div class="bars" id="bars" role="group" aria-label="Task success" aria-live="polite">
             <div class="bar-row"><span>Datum-4B <small>SFT</small></span><i style="--val:74.3%"></i><b>74.3%</b></div>
-            <div class="bar-row ref"><span>PEAR-27B <small>LIBERO only</small></span><i style="--val:74%"></i><b>74.0%</b></div>
-            <div class="bar-row ref"><span>PEAR-27B <small>Final</small></span><i style="--val:73.1%"></i><b>73.1%</b></div>
+            <div class="bar-row ref"><span>PEAR-27B <small>LIBERO only</small></span><i style="--val:74.4%"></i><b>74.4%</b></div>
             <div class="bar-row rl"><span>Datum-4B <small>SFT + RL</small></span><i style="--val:80.6%"></i><b>80.6%</b></div>
           </div>
           <p class="note" id="bench-note">Success over 2,000 episodes across four suites. One run per model.</p>
         </div>
         <div class="copy"><h3 id="bench-title">Where does RL still help?</h3>
-          <p id="bench-text">On LIBERO, Datum-4B-SFT and the 27B LIBERO-only PEAR checkpoint finish just five successes apart in 2,000 episodes. But Datum still struggles with tasks that require several operations in sequence.</p>
+          <p id="bench-text">Datum-4B-SFT comes within 0.1 percentage points of PEAR-27B overall. The gap is wider on LIBERO-10, where a single task can require several operations in sequence.</p>
           <p id="bench-rl">After 40 RL updates, success on the multi-stage LIBERO-10 suite rose from 42.4% to 55.4%. That accounts for 65 of the 127 additional successes across LIBERO.</p>
         </div>
       </div>
       <details class="scope"><summary>Compute and evaluation details</summary>
         <div><p>The 37.5 H100-equivalent GPU-hours include generating general replay data and supervised fine-tuning. We normalize by peak dense BF16 throughput. Robot data generation took about 415 CPU core-hours. The estimate excludes script development, evaluation and exploratory runs.</p>
         <p>The cold start used longer histories and larger batches than the run initialized from SFT. The 40-update SFT + RL run cost 130.1 H100-equivalent GPU-hours in total. RL sampled the standard evaluation states. In a separate 20-update run, success on 800 held-out starts rose from 74.4% to 80.3%.</p></div>
-        <p class="note fairness">We report one run per model. PEAR uses a different backbone and retains the conversation history. Datum uses the current observation. All models use the same evaluation harness and action parser. We evaluated all four checkpoints on A800s for LIBERO-Pro and LIBERO-Plus.</p>
+        <p class="note fairness">We report one run per model. PEAR uses a different backbone and retains the conversation history. Datum uses the current observation. For standard LIBERO we use the score from <a href="https://github.com/mit-han-lab/pear">PEAR</a>. For LIBERO-Pro and LIBERO-Plus, we evaluated all three checkpoints on A800s with the same harness and action parser.</p>
       </details>
     </div>
   </section>
@@ -306,17 +305,18 @@
       <div class="paper-row">
         <div>
           <h3>Try the missed grasp</h3>
-          <p>Inspect the two camera views and the target action in the repository. You can read the example with Python alone.</p>
+          <p>Inspect the two camera views and the target action with Python alone. The GitHub guide also covers prediction and evaluation for both checkpoints.</p>
         </div>
         <div class="resource-links">
           <a href="https://github.com/bennidict23/Datum-4B" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>GitHub</a>
+          <a href="https://github.com/bennidict23/Datum-4B#checkpoints" target="_blank" rel="noopener">Checkpoints ↗</a>
           <a href="results.csv" download="datum-4b-results.csv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>Results CSV</a>
 
         </div>
       </div>
       <pre><code id="quickstart">git clone https://github.com/bennidict23/Datum-4B.git
 cd Datum-4B
-python3.12 -m datum inspect examples/recovery/train.jsonl</code></pre>
+python3.12 -m datum inspect examples/recovery/train.jsonl --full</code></pre>
 
     </div>
   </section>

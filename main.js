@@ -292,9 +292,9 @@ for(const b of $$('.ctrl-select button')) b.onclick=()=>{
 };
 
 const metrics = [
-  [[74.3,74,73.1,80.6], 'Success over 2,000 episodes across four suites. One run per model.', $('#bench-title').textContent, $('#bench-text').textContent, $('#bench-rl').textContent],
-  [[65.2,63.8,63.4,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s final checkpoint solves 61. Changing object appearance reverses the ranking, with 53 successes for Datum and 65 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
-  [[63.6,60.3,64,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s final checkpoint solves 502.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
+  [[74.3,74.4,80.6], 'Success over 2,000 episodes across four suites. One run per model.', $('#bench-title').textContent, $('#bench-text').textContent, $('#bench-rl').textContent],
+  [[65.2,63.8,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s LIBERO-only checkpoint solves 68. Changing object appearance reverses the ranking, with 53 successes for Datum and 66 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
+  [[63.6,60.3,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s LIBERO-only checkpoint solves 473.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
 ];
 for (const btn of $$('#benchmarks button')) btn.onclick = () => {
   const [values, note, title, text, rl] = metrics[+btn.dataset.bench];
@@ -324,7 +324,7 @@ $('#copy').onclick=async()=>{
   restore=setTimeout(()=>{btn.querySelector('span').textContent='Copy commands';icon(btn,'copy');},2200);
 };
 
-// The PEAR budget is a pipeline estimate, so only its final checkpoint is shown.
+// The LIBERO-only cost for PEAR is an estimate based on its share of updates.
 const plot = $('#plot');
 const costs = [
   [37.5,74.3,'Datum-4B · SFT only'],
@@ -332,14 +332,14 @@ const costs = [
   [80.2,79.8,'Datum-4B · 20 RL updates'],
   [105.8,81.1,'Datum-4B · 30 RL updates'],
   [130.1,80.6,'Datum-4B · 40 RL updates'],
-  [50000,73.1,'PEAR-27B · Final']
+  [33000,74.4,'PEAR-27B · LIBERO only']
 ];
 let zoom=false,active=0;
 function costNote(index) {
   active=index;
   const [hours,score,label] = costs[index];
   $('#run').textContent = label;
-  $('#cost').textContent = (index===5?'≈50,000':hours) + ' GPU-hours';
+  $('#cost').textContent = (index===5?'≈33,000':hours) + ' GPU-hours';
   $('#score').textContent = score.toFixed(1)+'% success';
   $$('#plot button').forEach((b,i)=>pressed(b,i===index));
 }
@@ -347,18 +347,18 @@ function renderPlot() {
   const w=plot.clientWidth, h=plot.clientHeight, narrow=w<570;
   if(!w) return;
   const l=narrow?34:52, r=w-(narrow?25:30), bottom=h-38;
-  const x = val => l+(r-l)*(zoom ? (val-28)/112 : Math.log(val/21)/Math.log(71000/21));
+  const x = val => l+(r-l)*(zoom ? (val-28)/112 : Math.log(val/21)/Math.log(52000/21));
   const y = val => bottom-(val-70)/14*(bottom-10);
   const label=(a,b,t,anchor='middle',cls='')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" class="'+cls+'">'+t+'</text>';
   const path=(d,c)=>'<path d="'+d+'" class="'+c+'"/>';
   let svg='';
   const data=costs.slice(0,zoom?5:6);
   for(let s=70;s<=84;s+=2) svg+=path('M'+l+' '+y(s)+'H'+r,'tick')+label(l-8,y(s)+4,s+'%','end');
-  const ticks=zoom?(narrow?[40,70,100,130]:[30,50,70,90,110,130]):(narrow?[37.5,500,5000,50000]:[37.5,100,500,2000,10000,50000]);
+  const ticks=zoom?(narrow?[40,70,100,130]:[30,50,70,90,110,130]):(narrow?[37.5,500,5000,33000]:[37.5,100,500,2000,10000,33000]);
   for (const t of ticks) {
-    const key = t===37.5 || t===50000;
-    if (key) svg+='<path d="M'+x(t)+' '+(y(t===37.5?74.3:73.1)+9)+'V'+bottom+'" stroke="#a1b8ac" stroke-dasharray="3 4"/>';
-    svg+=label(x(t),bottom+25,(t===50000?'≈':'')+t.toLocaleString('en-US'),'middle',key?(t===37.5?'flag':'flag pear'):'');
+    const key = t===37.5 || t===33000;
+    if (key) svg+='<path d="M'+x(t)+' '+(y(t===37.5?74.3:74.4)+9)+'V'+bottom+'" stroke="#a1b8ac" stroke-dasharray="3 4"/>';
+    svg+=label(x(t),bottom+25,(t===33000?'≈':'')+t.toLocaleString('en-US'),'middle',key?(t===37.5?'flag':'flag pear'):'');
   }
   svg+=path('M'+data.slice(0,5).map(d=>x(d[0])+','+y(d[1])).join(' L'),'curve');
   if(zoom) {
@@ -369,7 +369,7 @@ function renderPlot() {
   } else {
     svg+=label(x(37.5)+8,y(74.3)+23,narrow?'SFT 74.3%':'Datum-4B · SFT  74.3%','start','flag');
     svg+=label(x(130.1)+(narrow?9:16),y(80.6)+5,narrow?'+ RL 80.6%':'Datum-4B · 40 RL updates  80.6%','start','flag');
-    svg+=label(x(50000)-12,y(73.1)-10,narrow?'PEAR 73.1%':'PEAR-27B · Final  73.1%','end','flag pear');
+    svg+=label(x(33000)-12,y(74.4)-10,narrow?'PEAR 74.4%':'PEAR-27B · LIBERO only  74.4%','end','flag pear');
   }
   plot.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'">'+svg+'</svg>';
   data.forEach(([hour,score,name],i)=>{
@@ -390,7 +390,7 @@ $$('#scale button').forEach(b=>b.onclick=()=>{
   $('#scale-label').textContent='H100-equivalent GPU-hours · '+(zoom?'linear':'log')+' scale';
   $('#scope-note').textContent=zoom?
     'The line connects measured checkpoints. We report the prespecified 40-update result, even though the score peaks earlier.':
-    'PEAR’s approximate budget covers LIBERO and RoboDojo. A separate cost for the LIBERO-only checkpoint (74.0%) is unavailable.';
+    'We estimate 33,000 GPU-hours for PEAR’s LIBERO-only checkpoint from 225 of 340 updates in its 50,000 GPU-hour run, assuming equal cost per update.';
   renderPlot();
 });
 new ResizeObserver(renderPlot).observe(plot);

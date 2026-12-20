@@ -4,16 +4,13 @@ post_training,Datum-4B-RL,10 RL updates,LIBERO,2000,1555,77.8,58.2,Cumulative in
 post_training,Datum-4B-RL,20 RL updates,LIBERO,2000,1595,79.8,80.2,Cumulative including SFT,LIBERO evaluation
 post_training,Datum-4B-RL,30 RL updates,LIBERO,2000,1622,81.1,105.8,Cumulative including SFT,LIBERO evaluation
 post_training,Datum-4B-RL,40 RL updates,LIBERO,2000,1612,80.6,130.1,Cumulative including SFT,LIBERO evaluation
-post_training,PEAR-27B,LIBERO only,LIBERO,2000,1480,74.0,,No separate measured budget,LIBERO evaluation
-post_training,PEAR-27B,Final,LIBERO,2000,1461,73.1,50000,Approximate full pipeline including RoboDojo,LIBERO evaluation
+post_training,PEAR-27B,LIBERO only,LIBERO,2000,,74.4,33000,Estimate using 225 of 340 updates at equal cost,PEAR Table 2
 robustness,Datum-4B-SFT,Supervised only,LIBERO-Pro,560,365,65.2,,,Robustness evaluation
 robustness,Datum-4B-RL,40 RL updates,LIBERO-Pro,560,396,70.7,,,Robustness evaluation (count inferred from rate and sample size)
 robustness,PEAR-27B,LIBERO only,LIBERO-Pro,560,357,63.8,,,A800 robustness evaluation
-robustness,PEAR-27B,Final,LIBERO-Pro,560,355,63.4,,,Robustness evaluation
 robustness,Datum-4B-SFT,Supervised only,LIBERO-Plus,784,499,63.6,,,Robustness evaluation
 robustness,Datum-4B-RL,40 RL updates,LIBERO-Plus,784,574,73.2,,,Robustness evaluation (count inferred from rate and sample size)
 robustness,PEAR-27B,LIBERO only,LIBERO-Plus,784,473,60.3,,,A800 robustness evaluation
-robustness,PEAR-27B,Final,LIBERO-Plus,784,502,64.0,,,Robustness evaluation
 prompt_probe,Frozen Qwen3.8-27B,Original prompt,LIBERO trials 0-2,120,1,0.8,,,Prompt diagnostic
 prompt_probe,Frozen Qwen3.8-27B,Rules and two examples,LIBERO trials 0-2,120,20,16.7,,,Prompt diagnostic
 prompt_probe,Frozen Qwen3.8-27B,Object positions,LIBERO trials 0-2,120,40,33.3,,,Prompt diagnostic
