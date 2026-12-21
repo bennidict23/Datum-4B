@@ -28,7 +28,7 @@ We fine-tuned [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) to give reinf
 | **Datum-4B-SFT** | [`benni23/Datum-4B-SFT`](https://huggingface.co/benni23/Datum-4B-SFT) | 74.3% | 63.6% | 63.4% | 37.5 |
 | **Datum-4B-SFT+RL** | [`benni23/Datum-4B-RL`](https://huggingface.co/benni23/Datum-4B-RL) | **80.6%** | **73.2%** | **68.3%** | 130.1 |
 
-¹ Cumulative H100-equivalent GPU-hours, including the cost of generating answers for general replay. LIBERO-Plus covers seven perturbations (784 trials). LIBERO-Pro covers four (448 trials), excluding unmodified trials.
+¹ Cumulative H100-equivalent GPU-hours, including the cost of generating answers for general replay. LIBERO-Plus covers seven perturbations (784 trials). LIBERO-Pro covers four (448 trials), excluding unmodified trials. [Results and trial counts (CSV)](https://github.com/bennidict23/Datum-4B/blob/project-page/results.csv)
 
 Use **SFT** to start a new RL run or study the supervised policy. Use **SFT+RL** for the final policy after 40 RL updates. Each checkpoint loads independently. Pass the Hugging Face ID or a local directory to `--model`. Evaluation does not require the RL stack.
 
