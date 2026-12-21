@@ -606,3 +606,19 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
   .other-tasks summary,.extra-probe summary{font-size:.95rem}
   .extra-probe .probe-layout{padding-top:22px}
 }
+
+/* Paper and citation */
+.cite-short,.bib-download{color:var(--accent);font-weight:550;text-decoration:none}
+.cite-short{padding:10px 6px}
+.cite-short:hover,.bib-download:hover{text-decoration:underline}
+.paper-text{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);border-top:1px solid var(--line);padding-top:32px}
+.paper-text h3{font-weight:540;font-size:1.32rem;letter-spacing:-.04em}
+#abstract-title,.cite-head{display:flex;align-items:center;min-height:42px;margin-bottom:16px}
+#abstract p{color:var(--sub);font-size:1rem;line-height:1.68;letter-spacing:-.011em;max-width:72ch}
+.cite-head{justify-content:space-between;gap:8px}
+#bibtex,#abstract{scroll-margin-top:30px}
+#bibtex pre{line-height:1.62;font-size:.82rem;text-align:left;overflow-wrap:anywhere;tab-size:2}
+.bib-download{display:inline-block;margin-top:16px;font-size:.92rem}
+@media(max-width:940px){.paper-text{grid-template-columns:1fr;gap:32px}#abstract p{max-width:none}}
+@media(max-width:520px){.cite-short{font-size:.85rem;padding-inline:2px}#bibtex pre{font-size:.77rem;line-height:1.6}#abstract p{font-size:.96rem}.paper-text{padding-top:20px;gap:25px}.paper-text h3{font-size:1.22rem}.cite-head,#abstract-title{margin-bottom:10px}}
+@media(max-width:420px){.cite-short{display:none}}
