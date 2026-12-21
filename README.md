@@ -1,6 +1,7 @@
 <div align="center">
   <img src="assets/datum.svg" alt="Datum" width="222">
   <h3>A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</h3>
+  <p>Chubin Zhang · Zhibin Wang · He Zhu · Xingrui Yu · Yikai Zhao · Yuhan Chen · Bo An · Lingkai Kong</p>
   <p>
     <a href="https://github.com/bennidict23/Datum-4B/tree/project-page">Project page source</a> &nbsp;·&nbsp;
     <a href="#checkpoints"><strong>Checkpoints</strong></a> &nbsp;·&nbsp;
@@ -9,13 +10,14 @@
     <a href="#run-a-libero-episode">LIBERO</a> &nbsp;·&nbsp;
     <a href="#generate-the-missed-grasp">Generate data</a> &nbsp;·&nbsp;
     <a href="#train-an-agent">SFT</a> &nbsp;·&nbsp;
-    <a href="#continue-from-sft-with-rl">RL</a>
+    <a href="#continue-from-sft-with-rl">RL</a> &nbsp;·&nbsp;
+    <a href="#citation">Cite</a>
   </p>
 </div>
 
-**Datum** trains a vision–language model to control a robot directly. Given two camera views, the robot state and instructions, the model explains the next move and writes the arm and gripper commands in text. Scripts in simulation supply both the explanation and the action, without human demonstrations or distillation from a stronger model.
+**Datum** is a training method for native robot-use agents (RUAs). Given two camera views, the robot state and instructions, a vision–language model explains its next move and writes the arm and gripper commands directly in text. Scripts in simulation supply both the explanations and the actions. No human demonstrations, teacher distillation or real-robot training data are needed.
 
-We initially wanted to give reinforcement learning (RL) a better starting point. **Supervised fine-tuning (SFT) alone** took [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) to **74.3% on LIBERO**, matching [PEAR-27B](https://arxiv.org/abs/2611.18562) at 74.4%. This took **37.5 H100-equivalent GPU-hours**. The same model transferred from a simulated Franka to a real arm of a different design and completed **15 of 20** pick-and-place trials across seven objects.
+We fine-tuned [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) to give reinforcement learning (RL) a better starting point. **Supervised fine-tuning alone** was enough for **Datum-4B-SFT** to match [PEAR-27B](https://arxiv.org/abs/2611.18562) on LIBERO (74.3% vs. 74.4%) in **37.5 H100-equivalent GPU-hours**. The same checkpoint transferred from a simulated Franka to a different physical arm and completed **15 of 20** pick-and-place trials across seven objects. Another 40 RL updates brought **Datum-4B-SFT+RL** to **80.6%** on LIBERO.
 
 ## Checkpoints
 
@@ -229,6 +231,25 @@ datum rl --model "$SFT" --output runs/rl
 ```
 
 Follow `runs/rl/train.log`. Every ten updates the launcher saves a checkpoint and exports a Hugging Face model. It restarts the workers between intervals to bound host memory use. To recover after an interruption, repeat the same command with `--resume`. The launcher checks the input weights, recipe and episode order before continuing. Asynchronous sampling can change the groups selected for each update. The final model is in `runs/rl/exports/step_40`.
+
+## Citation
+
+For the paper citation, see [CITATION.cff](CITATION.cff) or copy the BibTeX entry below.
+
+```bibtex
+@unpublished{zhangDatum,
+  title = {{Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents}},
+  author = {Zhang, Chubin and
+            Wang, Zhibin and
+            Zhu, He and
+            Yu, Xingrui and
+            Zhao, Yikai and
+            Chen, Yuhan and
+            An, Bo and
+            Kong, Lingkai},
+  note = {Research manuscript}
+}
+```
 
 ## License and acknowledgments
 

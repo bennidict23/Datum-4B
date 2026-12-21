@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: If you use the Datum checkpoints or code, please cite the accompanying paper.
+title: Datum-4B
+type: software
+authors:
+- given-names: Chubin
+  family-names: Zhang
+- given-names: Zhibin
+  family-names: Wang
+- given-names: He
+  family-names: Zhu
+- given-names: Xingrui
+  family-names: Yu
+- given-names: Yikai
+  family-names: Zhao
+- given-names: Yuhan
+  family-names: Chen
+- given-names: Bo
+  family-names: An
+- given-names: Lingkai
+  family-names: Kong
+repository-code: https://github.com/bennidict23/Datum-4B
+license: Apache-2.0
+abstract: Datum is a 4B native robot-use agent trained with scripted demonstrations in simulation. It predicts
+  arm and gripper commands directly in text from camera images, robot state and instructions.
+keywords:
+- native robot-use agents
+- robot manipulation
+- vision-language models
+- sim-to-real transfer
+- LIBERO
+- supervised fine-tuning
+- reinforcement learning
+preferred-citation:
+  type: unpublished
+  title: 'Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents'
+  authors:
+  - given-names: Chubin
+    family-names: Zhang
+  - given-names: Zhibin
+    family-names: Wang
+  - given-names: He
+    family-names: Zhu
+  - given-names: Xingrui
+    family-names: Yu
+  - given-names: Yikai
+    family-names: Zhao
+  - given-names: Yuhan
+    family-names: Chen
+  - given-names: Bo
+    family-names: An
+  - given-names: Lingkai
+    family-names: Kong
+  notes: Research manuscript
