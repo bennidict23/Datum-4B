@@ -142,17 +142,25 @@ def run(args):
     sources(root, args.fetch)
     policy = None
     if args.model:
-        from .qwen import generate, load
+        from .qwen import decoding_options, generate, load
 
+        decoding = args.decoding or ("sample" if args.all else "greedy")
         model, processor = load(
             args.model, torch.device("cuda" if torch.cuda.is_available() else "cpu")
         )
         model.eval()
+        if decoding == "sample":
+            torch.manual_seed(args.seed)
 
         def policy(instruction, state, images):
             system, content = observation(instruction, state)
             return generate(
-                model, processor, Example(system, content, ()), args.max_tokens, frames=images
+                model,
+                processor,
+                Example(system, content, ()),
+                args.max_tokens,
+                frames=images,
+                decoding=decoding,
             )
 
     with configured(root):
@@ -188,5 +196,8 @@ def run(args):
                 count += score["episodes"]
         if args.model:
             summary = {"solved": solved, "episodes": count, "suites": scores}
+            summary["decoding"] = {"mode": decoding, **decoding_options(decoding)}
+            if decoding == "sample":
+                summary["decoding"]["seed"] = args.seed
             (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
             print(f"Solved {solved}/{count} episodes")

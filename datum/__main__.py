@@ -140,6 +140,12 @@ def main():
     sim.add_argument("--trial", type=int, choices=range(50), default=0, metavar="0-49")
     sim.add_argument("--max-tokens", type=positive, default=2048)
     sim.add_argument(
+        "--decoding",
+        choices=("sample", "greedy"),
+        help="sample as in the paper (default with --all) or use greedy decoding (single episode)",
+    )
+    sim.add_argument("--seed", type=int, default=0, help="PyTorch seed for sampled decoding")
+    sim.add_argument(
         "--all", action="store_true", help="run the 2,000 standard starts without videos"
     )
 

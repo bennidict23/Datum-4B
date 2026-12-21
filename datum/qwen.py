@@ -69,15 +69,32 @@ def answer_loss(model, inputs):
     return F.cross_entropy(logits[0, :-1].float(), targets)
 
 
+def decoding_options(mode: str) -> dict:
+    if mode == "greedy":
+        return {"do_sample": False}
+    if mode == "sample":
+        # Transformers uses 0 to disable top-k filtering. vLLM uses -1.
+        return {
+            "do_sample": True,
+            "temperature": 1.0,
+            "top_p": 1.0,
+            "top_k": 0,
+            "repetition_penalty": 1.0,
+        }
+    raise ValueError(f"unknown decoding mode: {mode}")
+
+
 @torch.inference_mode()
-def generate(model, processor, example: Example, max_tokens: int, *, frames=None) -> str:
+def generate(
+    model, processor, example: Example, max_tokens: int, *, frames=None, decoding="greedy"
+) -> str:
     inputs = encode(processor, example, training=False, frames=frames).to(model.device)
     tokenizer = processor.tokenizer
 
     def complete(features, limit):
         output = model.generate(
             **features,
-            do_sample=False,
+            **decoding_options(decoding),
             max_new_tokens=limit,
             eos_token_id=tokenizer.convert_tokens_to_ids(END),
             pad_token_id=tokenizer.pad_token_id,

@@ -126,11 +126,14 @@ To check the camera setup without weights, run `datum libero --fetch --output ru
 
 ```bash
 for stage in SFT RL; do
-  datum libero --fetch --model "benni23/Datum-4B-$stage" --all --output "runs/eval-$stage"
+  datum libero --fetch --model "benni23/Datum-4B-$stage" --all \
+    --decoding sample --seed 0 --output "runs/eval-$stage"
 done
 ```
 
-This evaluator uses greedy Transformers generation and runs one episode at a time. Each output directory contains `episodes.jsonl` and `summary.json`. Full evaluation skips video recording.
+With `--all`, the evaluator uses the paper's LIBERO sampling settings by default (temperature 1.0, top-p 1.0, no top-k filtering). The single-episode example uses greedy decoding. Use `--decoding sample` or `--decoding greedy` to override either default.
+
+This runner uses Transformers one episode at a time. The paper used parallel vLLM inference, so individual actions and scores can differ. `--seed` sets the PyTorch sampling seed for the run. The evaluator writes per-episode results to `episodes.jsonl` and records scores and decoding settings in `summary.json`. Full evaluation skips video recording.
 
 </details>
 
