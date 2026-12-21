@@ -140,7 +140,7 @@ details[open] summary::after{content:"−"}
 .explain{max-width:78ch;margin-top:24px}
 .result-grid{margin-top:54px;align-items:center}
 .bars{display:grid;gap:22px;margin:30px 0 22px}
-.bar-row{display:grid;grid-template-columns:185px 1fr 61px;align-items:center;gap:14px;font-size:1rem;font-weight:580;--color:var(--accent);color:var(--color)}
+.bar-row{display:grid;grid-template-columns:185px 1fr 92px;align-items:center;gap:14px;font-size:1rem;font-weight:580;--color:var(--accent);color:var(--color)}
 .bar-row small{font-size:.83rem;font-weight:440;margin-left:3px}
 .bar-row b{font-size:1rem;font-variant-numeric:tabular-nums;font-weight:620;text-align:right}
 .bar-row i{height:16px;background:#edf2ef;border-radius:3px;overflow:hidden}
@@ -182,7 +182,7 @@ footer .wrap{gap:26px;padding-block:35px}
  .btn{padding:0 18px;height:46px;font-size:.96rem}
  .actions{margin-top:24px}
  .gallery{column-gap:14px}
- .bar-row{grid-template-columns:164px 1fr 56px;gap:10px;font-size:.92rem}
+ .bar-row{grid-template-columns:164px 1fr 85px;gap:10px;font-size:.92rem}
  .bar-row small{font-size:.77rem}
  .method-body,.result-grid{grid-template-columns:1.2fr 1fr;gap:40px}
  .chapters{gap:10px}
@@ -209,7 +209,7 @@ footer .wrap{gap:26px;padding-block:35px}
  .control-layout h2{max-width:none}
  .chart,.chain,.bench{width:100%;max-width:655px;justify-self:center}
  .chapters button,.bar-row{font-size:1rem}
- .bar-row{grid-template-columns:184px 1fr 56px}
+ .bar-row{grid-template-columns:184px 1fr 92px}
  .bar-row small{font-size:.84rem}
  .trial-name{flex-wrap:wrap;font-size:1.02rem;gap:5px}
  .outcome{font-size:.81rem}
@@ -326,9 +326,9 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
  .axis-name{font-size:.81rem}
 }
 
-/* The prompt probe puts the three measured scores on a common 120-episode scale. */
-#insight{--accent:#84e8c7;--em:#9df2d4;--sub:#d6e5e0;--ink:#f7fffc;color:var(--ink);background:#0b3029;border-top:none}
-#insight ::selection{background:#baffea;color:#0b3029}
+/* The skill comparison and supplementary prompt diagnostic share a dark field. */
+#skills{--accent:#84e8c7;--em:#9df2d4;--sub:#d6e5e0;--ink:#f7fffc;color:var(--ink);background:#0b3029;border-top:none}
+#skills ::selection{background:#baffea;color:#0b3029}
 .probe-layout,.questions-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);gap:clamp(50px,7.5vw,110px);align-items:center}
 .probe-layout h2{max-width:16ch;margin-bottom:26px}
 .probe-layout .copy p:not(.kicker){color:var(--sub)}
@@ -342,7 +342,7 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
 .cues button[aria-pressed=true] i{background:var(--accent);box-shadow:none;color:#093f31}
 .cues button[aria-pressed=true] i svg{opacity:1}
 .cues button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
-#insight :focus-visible{outline-color:var(--accent)}
+#skills :focus-visible{outline-color:var(--accent)}
 .tally{display:grid;grid-template-columns:1fr auto;gap:9px 6px;margin-top:19px;color:#d9e8e3;font-size:1rem}
 .tally b{font:500 .94rem var(--mono)}
 .tally i{display:block;grid-column:1/-1;height:16px;background:#31574e;mask-image:linear-gradient(90deg,#000 0 73%,transparent 73% 100%);mask-size:calc(100% / 120) 100%}
@@ -438,7 +438,7 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
 .gallery.together .film::before{content:'';position:absolute;left:0;bottom:0;z-index:1;background:#37eabd;height:3px;width:var(--progress,0%)}
 #rule-text{white-space:pre}
 [hidden]{display:none!important}
-#insight a:hover{color:var(--accent)}
+#skills a:hover{color:var(--accent)}
 #reverse-view,#standard-view{min-height:0}
 #standard-view{aspect-ratio:1.43;padding-block:10% 0}
 #citation pre{tab-size:2}
@@ -571,4 +571,38 @@ h1 em{letter-spacing:-.044em;word-spacing:.025em}
   .match-info table{font-size:.83rem}
   .match-info thead th{font-size:.76rem}
   .match-info a{width:58px}
+}
+
+/* Keep the two 20-update runs distinct from the main 40-update curve. */
+.skill-figure{min-width:0}
+.skill-figure figcaption{font-size:1.36rem;font-weight:550;letter-spacing:-.035em;margin-bottom:24px}
+.skill-head,.skill-row{display:grid;grid-template-columns:1fr 1.18fr 1.18fr;gap:14px clamp(18px,2.2vw,34px);align-items:center}
+.skill-head{padding-bottom:13px;font:.79rem/1.4 var(--mono);text-transform:uppercase;color:#b1cfc5;letter-spacing:.06em}
+.skill-row{border-top:1px solid #42665e;padding:25px 0 27px}
+.skill-row span{grid-row:span 2;font-weight:520;font-size:1.05rem}
+.skill-row strong{font:italic 445 clamp(2.8rem,4.8vw,4.2rem)/.88 Newsreader,Georgia,serif;letter-spacing:-.06em}
+.skill-row small{font:400 .96rem var(--mono);letter-spacing:-.04em;color:#bad4ca;margin-left:5px}
+.skill-row strong:last-of-type,.skill-row i:last-child{color:var(--accent)}
+.skill-row i{height:21px;background:linear-gradient(to right,currentColor calc(var(--n)*5%),#42665e 0);mask:linear-gradient(to right,#000 0 71%,transparent 71%) 0 0/5% 100%}
+.other-tasks,.extra-probe{border-color:#42665e}
+.other-tasks p{font-size:.97rem;line-height:1.6;color:var(--sub)}
+.extra-probe{margin-top:clamp(36px,4.4vw,64px)}
+.extra-probe summary,.other-tasks summary{line-height:1.45}
+.extra-probe .probe-layout{padding:38px 0 8px}
+#match-context{margin-bottom:10px}
+#match-prompt{font-style:italic}
+#benchmarks{width:100%;max-width:555px}
+#benchmarks button{flex:1;padding-inline:8px}
+@media(max-width:1080px) and (min-width:901px),(max-width:520px){
+  #benchmarks{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:740px){
+  .skill-head,.skill-row{column-gap:14px}
+  .skill-head{font-size:.73rem;letter-spacing:0}
+  .skill-row span{font-size:.94rem}
+  .skill-row small{font-size:.81rem;margin-left:3px}
+  .skill-row i{height:16px}
+  .skill-row{padding-block:19px}
+  .other-tasks summary,.extra-probe summary{font-size:.95rem}
+  .extra-probe .probe-layout{padding-top:22px}
 }

@@ -82,7 +82,7 @@ const objects = [
 ];
 const gallery = $('#gallery'), viewer = $('#viewer'), movie = $('#movie');
 let model = 'sft', selected = 0;
-const modelName = () => model === 'rl' ? 'Datum-4B-RL' : 'Datum-4B-SFT';
+const modelName = () => model === 'rl' ? 'Datum-4B-SFT+RL' : 'Datum-4B-SFT';
 const clip = ob => 'media/' + model + '-' + ob.id + '-' + ob[model].take;
 const canPreview = matchMedia('(hover:hover) and (pointer:fine)');
 const ensemble=$('#together');
@@ -270,6 +270,11 @@ sim.onplay = sim.onpause = () => {
 };
 new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)sim.pause();}).observe(sim);
 
+function revealProbe() {
+  if (location.hash === '#insight') $('#insight').open = true;
+}
+addEventListener('hashchange', revealProbe);
+revealProbe();
 // These are four measured prompt conditions on the same 120 episodes.
 const probes = [['No extra cues',1],['Rules & examples',20],['Object positions',40],['Both cues',58]];
 const cueButtons = $$('.cues button');
@@ -292,22 +297,48 @@ for(const b of $$('.ctrl-select button')) b.onclick=()=>{
 };
 
 const metrics = [
-  [[74.3,74.4,80.6], 'Success over 2,000 episodes across four suites. One run per model.', $('#bench-title').textContent, $('#bench-text').textContent, $('#bench-rl').textContent],
-  [[65.2,63.8,70.7], 'Success over 560 episodes, 112 per condition. One run per model.', 'When the target moves', 'After an object swap, the supervised model solves 76 of 112 episodes. PEAR’s LIBERO-only checkpoint solves 68. Changing object appearance reverses the ranking, with 53 successes for Datum and 66 for PEAR.', 'RL helps most with appearance changes. When the goal changes, the RL checkpoint solves four fewer episodes than SFT.'],
-  [[63.6,60.3,73.2], 'Success over 784 episodes, 112 per perturbation. One run per model.', 'A different view', 'Under seven perturbations, the supervised model solves 499 episodes and PEAR’s LIBERO-only checkpoint solves 473.', 'The largest gain from RL comes when the camera moves. Success rises from 59 to 82 of 112 episodes.']
+  {
+    values: [74.3, 74.4, 80.6],
+    note: $('#bench-note').textContent, title: $('#bench-title').textContent,
+    text: $('#bench-text').textContent, detail: $('#bench-rl').innerHTML
+  },
+  {
+    values: [63.4, 61.8, 68.3],
+    note: 'Success on 448 trials across four perturbations, excluding unmodified trials.',
+    title: 'A new goal in a familiar scene',
+    text: 'Our scripts covered all 40 LIBERO tasks. When we changed the goal in a familiar scene, Datum-4B-SFT solved 73 of 112 trials (65.2%), compared with 53.6% for PEAR-27B.',
+    detail: 'RL helped most when the objects changed appearance. On new goals, success fell to 61.6%.'
+  },
+  {
+    values: [63.6, 60.3, 73.2],
+    note: 'Success on 784 trials, 112 per perturbation.',
+    title: 'A different view of the same task',
+    text: 'We changed one aspect of the environment at a time, from lighting and camera placement to the initial position of the robot.',
+    detail: 'RL improved success under all seven perturbations. The largest gain came when we moved the camera, from 59 to 82 successes in 112 trials.'
+  },
+  {
+    values: [86, 948, 84], unit: 'GPU-s',
+    note: 'Mean GPU-seconds per episode on a shared LIBERO subset. Lower is better.',
+    title: 'How much compute does one episode take?',
+    text: 'Datum-4B-SFT used 91% less GPU time per episode than PEAR-27B. We added up time across devices and included failed attempts.',
+    detail: 'PEAR keeps earlier images and commands in context. Datum makes each decision from the current observation and instructions. The comparison covers simulation only.'
+  }
 ];
 for (const btn of $$('#benchmarks button')) btn.onclick = () => {
-  const [values, note, title, text, rl] = metrics[+btn.dataset.bench];
+  const {values, note, title, text, detail, unit} = metrics[+btn.dataset.bench];
+  const limit = unit ? Math.max(...values) : 100;
   $$('#benchmarks button').forEach(b=>pressed(b,b===btn));
-  $$('.bar-row').forEach((row,i)=>{
-    row.querySelector('i').style.setProperty('--val',values[i]+'%');
-    row.querySelector('b').textContent=values[i].toFixed(1)+'%';
+  attr($('#bars'), 'aria-label', unit ? 'Mean GPU-seconds per episode' : 'Task success');
+  $$('#bars .bar-row').forEach((row,i)=>{
+    row.querySelector('i').style.setProperty('--val',values[i]/limit*100+'%');
+    row.querySelector('b').textContent=unit ? values[i]+' '+unit : values[i].toFixed(1)+'%';
   });
   $('#bench-note').textContent=note;
   $('#bench-title').textContent=title;
   $('#bench-text').textContent=text;
-  $('#bench-rl').textContent=rl;
+  $('#bench-rl').innerHTML=detail;
 };
+const copyLabel = $('#copy span').textContent;
 let restore;
 $('#copy').onclick=async()=>{
   const btn=$('#copy');
@@ -321,17 +352,18 @@ $('#copy').onclick=async()=>{
   if(success)icon(btn,'check');
   btn.querySelector('span').textContent=success?'Copied':'Select and copy';
   clearTimeout(restore);
-  restore=setTimeout(()=>{btn.querySelector('span').textContent='Copy link';icon(btn,'copy');},2200);
+  restore=setTimeout(()=>{btn.querySelector('span').textContent=copyLabel;icon(btn,'copy');},2200);
 };
 
 // The LIBERO-only cost for PEAR is an estimate based on its share of updates.
 const plot = $('#plot');
+const estimate = $('#scope-note').textContent;
 const costs = [
-  [37.5,74.3,'Datum-4B · SFT only'],
+  [37.5,74.3,'Datum-4B-SFT'],
   [58.2,77.8,'Datum-4B · 10 RL updates'],
   [80.2,79.8,'Datum-4B · 20 RL updates'],
   [105.8,81.1,'Datum-4B · 30 RL updates'],
-  [130.1,80.6,'Datum-4B · 40 RL updates'],
+  [130.1,80.6,'Datum-4B-SFT+RL · 40 updates'],
   [33000,74.4,'PEAR-27B · LIBERO only']
 ];
 let zoom=false,active=0;
@@ -390,7 +422,7 @@ $$('#scale button').forEach(b=>b.onclick=()=>{
   $('#scale-label').textContent='H100-equivalent GPU-hours · '+(zoom?'linear':'log')+' scale';
   $('#scope-note').textContent=zoom?
     'The line connects measured checkpoints. We report the prespecified 40-update result, even though the score peaks earlier.':
-    'We estimate 33,000 GPU-hours for PEAR’s LIBERO-only checkpoint from 225 of 340 updates in its 50,000 GPU-hour run, assuming equal cost per update.';
+    estimate;
   renderPlot();
 });
 new ResizeObserver(renderPlot).observe(plot);
@@ -408,6 +440,11 @@ new ResizeObserver(renderPlot).observe(plot);
     pair: $('#match-task').textContent,
     block: 'The instruction tells the robot to pick up the yellow block. It then has to choose the basket that matches the block.',
     basket: 'The instruction names the yellow basket. The robot has to choose the matching block from the four on the table and place it in that basket.'
+  };
+  const setups = {
+    pair: $('#match-context').textContent,
+    block: 'There were four blocks and two baskets. The yellow block had to go into the yellow basket.',
+    basket: 'There were four blocks and one yellow basket. The robot had to pick the yellow block.'
   };
   const prompts = {
     pair: $('#match-prompt').textContent,
@@ -499,6 +536,7 @@ new ResizeObserver(renderPlot).observe(plot);
         const label = (stage === 'rl' ? 'SFT + RL' : 'SFT only') + ' · ' + cue;
         $('#match-label').textContent = label;
         $('#match-task').textContent = tasks[task];
+        $('#match-context').textContent = setups[task];
         $('#match-prompt').textContent = prompts[task];
         attr(video, 'aria-label', label + '. External and wrist camera observations.');
         $('#match-error a').href = url;
