@@ -9,6 +9,7 @@
     <a href="#key-results">Results</a> &nbsp;·&nbsp;
     <a href="#quickstart"><strong>Quickstart</strong></a> &nbsp;·&nbsp;
     <a href="#checkpoints">Checkpoints</a> &nbsp;·&nbsp;
+    <a href="https://huggingface.co/datasets/benni23/Datum-LIBERO">Dataset</a> &nbsp;·&nbsp;
     <a href="#train-your-own-agent">Training</a> &nbsp;·&nbsp;
     <a href="#citation">Cite</a>
   </p>
@@ -198,7 +199,20 @@ python -m unittest discover -s tests
 
 ## Train Your Own Agent
 
-Start with the [Quickstart](#quickstart) environment. You can generate demonstrations, fine-tune a model and optionally continue training with RL. If you already have a trained SFT checkpoint, you can [go straight to RL](#continue-from-sft-with-rl).
+Start with the [Quickstart](#quickstart) environment. You can download the original robot examples or generate your own, then fine-tune a model and optionally continue with RL. If you already have a trained SFT checkpoint, you can [go straight to RL](#continue-from-sft-with-rl).
+
+### Download the robot demonstrations
+
+[Datum-LIBERO](https://huggingface.co/datasets/benni23/Datum-LIBERO) contains all 98,832 robot training records used for Datum-4B-SFT, including both camera views, the control instructions and the scripted explanations and actions. You can skip the simulator. From the repository root, run the following commands with an empty `data/robot` directory and about 45 GB of free disk space.
+
+```bash
+python -m pip install "huggingface_hub>=1" pyarrow
+hf download benni23/Datum-LIBERO --repo-type dataset --local-dir data/robot
+python data/robot/prepare.py
+python -m datum inspect data/robot/train.jsonl --row 32464 --full
+```
+
+The last command shows how the robot recovers after missing a mug. You can now skip the generation step. For general questions and answers, supply your own replay pool as described below.
 
 <a id="generate-the-missed-grasp"></a>
 
@@ -270,7 +284,7 @@ For a different camera setup or action vocabulary, supply your own `system`, ord
 
 To preserve general abilities during SFT, we mixed in the base model’s answers to general questions. Across four general benchmarks, mean accuracy went from 70.4% for the base model to 69.5% after SFT and 67.9% after RL.
 
-The paper sampled 98,832 robot records from 69,177 distinct decisions across 2,543 layouts. These were mixed with 42,357 draws from a pool of 11,487 general records. This pool included prompts from the [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) test split, so MMLU-Pro is unsuitable as a held-out evaluation for these checkpoints.
+Our scripts generated 69,177 decisions across 2,543 layouts. After balancing, 68,705 decisions contributed 98,832 robot training records. These were mixed with 42,357 draws from a pool of 11,487 general records. This pool included prompts from the [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) test split, so MMLU-Pro is unsuitable as a held-out evaluation for these checkpoints.
 
 To use your own pool, save it as `data/replay.jsonl` in the preformatted schema above. Set the replay fraction as a share of the combined dataset. The following example uses eight GPUs. Each process handles one example per forward pass and accumulates gradients to a global batch of 16.
 
