@@ -35,153 +35,13 @@
   <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="application/ld+json">
-    {
-  "@context": "https://schema.org",
-  "@type": "ScholarlyArticle",
-  "headline": "Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents",
-  "alternateName": [
-    "Datum",
-    "Datum-4B"
-  ],
-  "inLanguage": "en",
-  "keywords": [
-    "native robot-use agents",
-    "RUA",
-    "sim-to-real transfer",
-    "robot manipulation",
-    "supervised fine-tuning",
-    "LIBERO",
-    "vision-language model",
-    "reinforcement learning",
-    "scripted demonstrations",
-    "Qwen3.5-4B"
-  ],
-  "about": "Supervised fine-tuning of open-weight vision–language models for native robot control from scripted demonstrations in simulation.",
-  "abstract": "We study how to post-train open-weight vision–language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B model with reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots, but its full run on LIBERO and RoboDojo required about 50,000 H100-equivalent GPU-hours. With the same approach, Qwen3.5-4B succeeded in only 4 of 1,952 attempts, too few for a single policy update. To give RL a better starting point, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher. Scripts use object and gripper poses in simulation to demonstrate how to complete tasks and recover from missed grasps. We encode the same physical movements in different ways to encourage generalization across action representations. To limit forgetting, we mix in the pretrained model’s own answers to general questions. Surprisingly, SFT alone enabled our 4B model to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using just 37.5 H100-equivalent GPU-hours, about 1/880 of PEAR’s estimated training cost on LIBERO. In 15 of 20 zero-shot trials on a real robot, it placed the requested object in a basket. Its mean accuracy across four general benchmarks remained within one percentage point of its original level. A further 40 online RL updates raised LIBERO success to 80.6%.",
-  "hasPart": {
-    "@type": "Dataset",
-    "name": "Datum-4B evaluation results",
-    "description": "Training and inference costs, LIBERO results, real-robot evaluations and controlled studies of action representations and skill transfer.",
-    "distribution": {
-      "@type": "DataDownload",
-      "encodingFormat": "text/csv",
-      "contentUrl": "https://bennidict23.github.io/Datum-4B/results.csv"
-    }
-  },
-  "url": "https://bennidict23.github.io/Datum-4B/",
-  "author": [
-    {
-      "@type": "Person",
-      "name": "Chubin Zhang",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "The University of Hong Kong"
-        },
-        {
-          "@type": "Organization",
-          "name": "Nanyang Technological University"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Zhibin Wang",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "The University of Hong Kong"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "He Zhu",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "The University of Hong Kong"
-        },
-        {
-          "@type": "Organization",
-          "name": "Peking University"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Xingrui Yu",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "A*STAR, Singapore"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Yikai Zhao",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "Sun Yat-sen University"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Yuhan Chen",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "Nanyang Technological University"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Bo An",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "Nanyang Technological University"
-        }
-      ]
-    },
-    {
-      "@type": "Person",
-      "name": "Lingkai Kong",
-      "affiliation": [
-        {
-          "@type": "Organization",
-          "name": "The University of Hong Kong"
-        }
-      ]
-    }
-  ],
-  "description": "Datum is a 4B native robot-use agent trained with scripted demonstrations in simulation. It predicts arm and gripper commands directly in text from camera images, robot state and instructions.",
-  "name": "Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents",
-  "isRelatedTo": [
-    {
-      "@type": "SoftwareSourceCode",
-      "name": "Datum-4B",
-      "codeRepository": "https://github.com/bennidict23/Datum-4B",
-      "programmingLanguage": "Python"
-    },
-    {
-      "@type": "CreativeWork",
-      "name": "Datum-4B-SFT",
-      "url": "https://huggingface.co/benni23/Datum-4B-SFT"
-    },
-    {
-      "@type": "CreativeWork",
-      "name": "Datum-4B-SFT+RL",
-      "url": "https://huggingface.co/benni23/Datum-4B-RL"
-    }
-  ]
-}
+    {"@context":"https://schema.org","@type":"ScholarlyArticle","headline":"Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents","alternateName":["Datum","Datum-4B"],"inLanguage":"en","keywords":["native robot-use agents","RUA","sim-to-real transfer","robot manipulation","supervised fine-tuning","LIBERO","vision-language model","reinforcement learning","scripted demonstrations","Qwen3.5-4B"],"about":"Supervised fine-tuning of open-weight vision–language models for native robot control from scripted demonstrations in simulation.","abstract":"We study how to post-train open-weight vision-language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B vision-language model using online reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots. However, when we applied the same approach to Qwen3.5-4B on LIBERO, the model succeeded in only 4 of 1,952 attempts, too few for a single policy update. To address this cold-start problem, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher model. Datum uses simulator state to generate scripted demonstrations that provide supervision for both reasoning and actions. We augment these demonstrations to help the agent generalize across action representations and recover from execution errors. Surprisingly, SFT alone enabled Datum-4B to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using about 1/880 of PEAR's estimated training compute on this benchmark. Datum-4B also transferred zero-shot to a real robot while largely retaining its general capabilities. Further online RL raised LIBERO success to 80.6%, with the largest gains on multi-stage tasks that combined familiar skills. Our findings suggest that online RL can improve the reliability of skills learned from demonstrations, while acquiring new skills from task rewards alone remains challenging.","hasPart":{"@type":"Dataset","name":"Datum-4B evaluation results","description":"Training and inference costs, LIBERO results, real-robot evaluations and controlled studies of action representations and skill transfer.","distribution":{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://bennidict23.github.io/Datum-4B/results.csv"}},"url":"https://bennidict23.github.io/Datum-4B/","author":[{"@type":"Person","name":"Chubin Zhang","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"},{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Zhibin Wang","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"}]},{"@type":"Person","name":"He Zhu","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"},{"@type":"Organization","name":"Peking University"}]},{"@type":"Person","name":"Xingrui Yu","affiliation":[{"@type":"Organization","name":"A*STAR, Singapore"}]},{"@type":"Person","name":"Yikai Zhao","affiliation":[{"@type":"Organization","name":"Sun Yat-sen University"}]},{"@type":"Person","name":"Yuhan Chen","affiliation":[{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Bo An","affiliation":[{"@type":"Organization","name":"Nanyang Technological University"}]},{"@type":"Person","name":"Lingkai Kong","affiliation":[{"@type":"Organization","name":"The University of Hong Kong"}]}],"description":"Datum is a 4B native robot-use agent trained with scripted demonstrations in simulation. It predicts arm and gripper commands directly in text from camera images, robot state and instructions.","name":"Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents","isRelatedTo":[{"@type":"SoftwareSourceCode","name":"Datum-4B","codeRepository":"https://github.com/bennidict23/Datum-4B","programmingLanguage":"Python"},{"@type":"CreativeWork","name":"Datum-4B-SFT","url":"https://huggingface.co/benni23/Datum-4B-SFT"},{"@type":"CreativeWork","name":"Datum-4B-SFT+RL","url":"https://huggingface.co/benni23/Datum-4B-RL"}],"sameAs":"https://arxiv.org/abs/2612.35146","encoding":{"@type":"MediaObject","encodingFormat":"application/pdf","contentUrl":"https://arxiv.org/pdf/2612.35146"},"datePublished":"2026-12-21","identifier":"arXiv:2612.35146"}
   </script>
   <script src="main.js" defer></script>
+  <meta name="citation_publication_date" content="2026/12/21">
+  <meta name="citation_arxiv_id" content="2612.35146">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.35146">
+  <meta property="article:published_time" content="2026-12-21">
 </head>
 <body>
 <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -246,7 +106,7 @@
         <p class="lede">With <strong>37.5 H100-equivalent GPU-hours</strong>, we trained a 4B model that matched PEAR-27B on LIBERO and transferred to a real robot. Scripts in simulation supplied both the reasoning and the actions, without human demonstrations or a teacher model.</p>
         <div class="actions">
           <a class="btn solid" href="#demos"><svg><use href="#ico-play"/></svg>Watch demos</a>
-          <a class="btn preprint" href="#citation"><svg><use href="#ico-paper"/></svg>Code &amp; models</a>
+          <a class="btn preprint" href="https://arxiv.org/abs/2612.35146"><svg><use href="#ico-paper"/></svg>arXiv</a>
           <a class="cite-short" href="#bibtex">Cite</a>
         </div>
       </div>
@@ -564,9 +424,10 @@
       <div class="paper-row">
         <div>
           <h3>Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</h3>
-          <p class="availability">Private preview · Code and weights require access. The preprint will be linked here when it is available.</p>
+          <p class="availability">arXiv:2612.35146 · <a href="https://arxiv.org/pdf/2612.35146">Download PDF</a></p>
         </div>
         <div class="resource-links">
+          <a href="https://arxiv.org/abs/2612.35146">Paper ↗</a>
           <a href="https://github.com/bennidict23/Datum-4B">GitHub ↗</a>
           <a href="https://huggingface.co/benni23/Datum-4B-SFT">SFT weights ↗</a>
           <a href="https://huggingface.co/benni23/Datum-4B-RL">SFT + RL weights ↗</a>
@@ -576,11 +437,11 @@
       <div class="paper-text">
         <article id="abstract" aria-labelledby="abstract-title">
           <h3 id="abstract-title">Abstract</h3>
-          <p>We study how to post-train open-weight vision–language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B model with reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots, but its full run on LIBERO and RoboDojo required about 50,000 H100-equivalent GPU-hours. With the same approach, Qwen3.5-4B succeeded in only 4 of 1,952 attempts, too few for a single policy update. To give RL a better starting point, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher. Scripts use object and gripper poses in simulation to demonstrate how to complete tasks and recover from missed grasps. We encode the same physical movements in different ways to encourage generalization across action representations. To limit forgetting, we mix in the pretrained model’s own answers to general questions. Surprisingly, SFT alone enabled our 4B model to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using just 37.5 H100-equivalent GPU-hours, about 1/880 of PEAR’s estimated training cost on LIBERO. In 15 of 20 zero-shot trials on a real robot, it placed the requested object in a basket. Its mean accuracy across four general benchmarks remained within one percentage point of its original level. A further 40 online RL updates raised LIBERO success to 80.6%.</p>
+          <p>We study how to post-train open-weight vision-language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B vision-language model using online reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots. However, when we applied the same approach to Qwen3.5-4B on LIBERO, the model succeeded in only 4 of 1,952 attempts, too few for a single policy update. To address this cold-start problem, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher model. Datum uses simulator state to generate scripted demonstrations that provide supervision for both reasoning and actions. We augment these demonstrations to help the agent generalize across action representations and recover from execution errors. Surprisingly, SFT alone enabled Datum-4B to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using about 1/880 of PEAR's estimated training compute on this benchmark. Datum-4B also transferred zero-shot to a real robot while largely retaining its general capabilities. Further online RL raised LIBERO success to 80.6%, with the largest gains on multi-stage tasks that combined familiar skills. Our findings suggest that online RL can improve the reliability of skills learned from demonstrations, while acquiring new skills from task rewards alone remains challenging.</p>
         </article>
         <div id="bibtex">
           <div class="cite-head"><h3>Citation</h3><button class="btn small" id="copy"><svg><use href="#ico-copy"/></svg><span aria-live="polite">Copy BibTeX</span></button></div>
-          <pre><code id="quickstart">@unpublished{zhangDatum,
+          <pre><code id="quickstart">@misc{zhang2026datum,
   title = {{Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents}},
   author = {Zhang, Chubin and
             Wang, Zhibin and
@@ -590,7 +451,11 @@
             Chen, Yuhan and
             An, Bo and
             Kong, Lingkai},
-  note = {Research manuscript}
+  year = {2026},
+  eprint = {2612.35146},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2612.35146}
 }</code></pre>
           <a href="datum.bib" download="datum.bib" class="bib-download">Download BibTeX ↓</a>
         </div>
