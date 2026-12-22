@@ -175,7 +175,7 @@ function fillGallery() {
 function openVideo() {
   const ob = objects[selected], file = clip(ob);
   $('#trial-title').textContent = ob.name + ' · ' + modelName();
-  $('#trial-desc').textContent = 'Pick up the ' + ob.name.toLowerCase() + ' and place it in the basket. · ' + ob[model].speed + '× playback';
+  $('#trial-desc').textContent = 'Pick up the ' + (ob.id==='toothpaste'?'tube of toothpaste':ob.name.toLowerCase()) + ' and place it in the basket. Shown at ' + ob[model].speed + '× speed.';
   movie.poster = file + '.jpg';
   movie.src = file + '.mp4';
   if (!viewer.open) viewer.showModal();
@@ -206,9 +206,9 @@ const sim = $('#replay'), scrub = $('#scrub'), playSim = $('#play-sim');
 const steps = [
   [0,'Move above the chocolate pudding. Keep the gripper open.'],
   [1.1,'Lower the gripper 12 cm to the grasp point.'],
-  [2.3,'Close in place. To create a miss, the script instead shifts the fingers 3 cm off target.'],
+  [2.3,'We close the fingers 3 cm off target to make the gripper miss the box.'],
   [3.5,'Open the empty gripper and lift it 5 cm to try again.'],
-  [4.7,'Move back 2.4 cm along x and 1.8 cm along y while rising 7 cm.'],
+  [4.7,'Move by −2.4 cm along x and +1.8 cm along y while raising the open gripper 7 cm.'],
   [5.6,'Lower the open gripper onto the pudding.'],
   [6.8,'Close the fingers around the pudding.'],
   [7.9,'Lift 10 cm and check whether the pudding moves with the gripper.'],
@@ -224,7 +224,8 @@ function syncReplay() {
   scrub.value = t;
   scrub.style.setProperty('--pos',t/15.6*100+'%');
   $('#time').textContent = timecode(t)+' / 0:15';
-  $('#step-title').textContent = 'Step ' + String(idx).padStart(2,'0');
+  $('#step-title').textContent = 'Step ' + String(idx + 1).padStart(2,'0');
+  $('#step-kind').textContent = idx === 2 ? 'Deliberate error' : 'Training target';
   $('#step-txt').textContent = steps[idx][1];
   const chapter = [0,2,3,6,9,11].findLastIndex(j=>idx>=j);
   chapters.forEach((b,i) => pressed(b,i===chapter));
@@ -304,17 +305,17 @@ const metrics = [
   },
   {
     values: [63.4, 61.8, 68.3],
-    note: 'Success on 448 trials across four perturbations, excluding unmodified trials.',
-    title: 'A new goal in a familiar scene',
-    text: 'Our scripts covered all 40 LIBERO tasks. When we changed the goal in a familiar scene, Datum-4B-SFT solved 73 of 112 trials (65.2%), compared with 53.6% for PEAR-27B.',
-    detail: 'RL helped most when the objects changed appearance. On new goals, success fell to 61.6%.'
+    note: 'Success across four changes, with 112 trials each.',
+    title: 'New goals were harder after RL',
+    text: 'Across four changes, further RL raised average success from 63.4% to 68.3%. The largest gain came when the objects changed appearance.',
+    detail: 'When we changed the goal but kept the scene the same, success fell from 65.2% to 61.6%. PEAR-27B reached 53.6% on these trials.'
   },
   {
     values: [63.6, 60.3, 73.2],
-    note: 'Success on 784 trials, 112 per perturbation.',
-    title: 'A different view of the same task',
-    text: 'We changed one aspect of the environment at a time, from lighting and camera placement to the initial position of the robot.',
-    detail: 'RL improved success under all seven perturbations. The largest gain came when we moved the camera, from 59 to 82 successes in 112 trials.'
+    note: 'Success across seven changes, with 112 trials each.',
+    title: 'RL helped most when the camera moved',
+    text: 'On LIBERO-Plus, we changed one aspect of each task at a time. The agent improved after RL under all seven changes, including shifts in lighting and camera position.',
+    detail: 'With the camera in a new position, the model completed 82 of 112 trials after RL, up from 59 after SFT alone.'
   },
   {
     values: [86, 948, 84], unit: 'GPU-s',
@@ -338,6 +339,7 @@ for (const btn of $$('#benchmarks button')) btn.onclick = () => {
   $('#bench-text').textContent=text;
   $('#bench-rl').innerHTML=detail;
 };
+$('#benchmarks [data-bench="2"]').onclick();
 const copyLabel = $('#copy span').textContent;
 let restore;
 $('#copy').onclick=async()=>{
@@ -421,7 +423,7 @@ $$('#scale button').forEach(b=>b.onclick=()=>{
   $$('#scale button').forEach(k=>pressed(k,b===k));
   $('#scale-label').textContent='H100-equivalent GPU-hours · '+(zoom?'linear':'log')+' scale';
   $('#scope-note').textContent=zoom?
-    'The line connects measured checkpoints. We report the prespecified 40-update result, even though the score peaks earlier.':
+    'We chose 40 updates before training. Success peaked at 81.1% after 30 updates and reached 80.6% after 40.':
     estimate;
   renderPlot();
 });
@@ -568,3 +570,34 @@ new ResizeObserver(renderPlot).observe(plot);
   movie.addEventListener('play', () => video.pause());
   syncStep();
 }
+
+// Figure 3. Rotating the coordinate axes 90° counterclockwise maps (x, y) to (y, −x).
+;(() => {
+  const figure = document.getElementById('datum-motion');
+  if (!figure) return;
+  const selectors = figure.querySelectorAll('button[data-frame]');
+  for (const button of selectors) {
+    button.addEventListener('click', () => {
+      const rotated = button.dataset.frame === 'rotated';
+      figure.toggleAttribute('data-rotated', rotated);
+      const arm = {x:rotated ? -1.6 : 9.8, y:rotated ? -9.8 : -1.6, z:-11.3, roll:0, pitch:0, yaw:0};
+      $('#reach-command').textContent = JSON.stringify({arm,gripper:{width:0}});
+      figure.querySelector('.xy-explanation').textContent = rotated
+        ? 'After rotation, +x becomes −y and −y becomes −x. The same move is now 1.6 cm along −x and 9.8 cm along −y.'
+        : 'The target is 9.8 cm along +x and 1.6 cm along −y.';
+      selectors.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      figure.querySelector('[data-dx]').textContent = rotated ? '−1.6' : '9.8';
+      figure.querySelector('[data-dy]').textContent = rotated ? '−9.8' : '−1.6';
+      figure.querySelector('[data-horizontal]').textContent = rotated ? 'y = −9.8' : 'x = 9.8';
+      figure.querySelector('[data-vertical]').textContent = rotated ? 'x = −1.6' : 'y = −1.6';
+    });
+  }
+})();
+
+// Results links open the relevant notes even when a visitor follows a deep link.
+function revealDetails() {
+  const section = document.getElementById(location.hash.slice(1));
+  if (section?.matches('details')) section.open = true;
+}
+window.addEventListener('hashchange', revealDetails);
+revealDetails();

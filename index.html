@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</title>
-  <meta name="description" content="Datum trains a native robot-use agent with scripted demonstrations. Before RL, the 4B model reached 74.3% on LIBERO in 37.5 H100-equivalent GPU-hours and transferred to a real arm.">
+  <meta name="description" content="Datum teaches vision–language models to control robots using scripted demonstrations in simulation. Datum-4B controlled a real robot without further training.">
   <meta name="theme-color" content="#fbfcfa">
   <meta name="citation_title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
   <meta name="citation_author" content="Chubin Zhang">
@@ -18,7 +18,7 @@
   <link rel="canonical" href="https://bennidict23.github.io/Datum-4B/">
   <meta property="og:url" content="https://bennidict23.github.io/Datum-4B/">
   <meta property="og:title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
-  <meta property="og:description" content="Datum trains a native robot-use agent with scripted demonstrations. Before RL, the 4B model reached 74.3% on LIBERO in 37.5 H100-equivalent GPU-hours and transferred to a real arm.">
+  <meta property="og:description" content="Datum teaches vision–language models to control robots using scripted demonstrations in simulation. Datum-4B controlled a real robot without further training.">
 
   <meta property="og:type" content="article">
 
@@ -27,7 +27,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Datum-4B. A robot-use agent trained in simulation on a Franka arm.">
   <meta name="twitter:title" content="Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents">
-  <meta name="twitter:description" content="Datum trains a native robot-use agent with scripted demonstrations. Before RL, the 4B model reached 74.3% on LIBERO in 37.5 H100-equivalent GPU-hours and transferred to a real arm.">
+  <meta name="twitter:description" content="Datum teaches vision–language models to control robots using scripted demonstrations in simulation. Datum-4B controlled a real robot without further training.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://bennidict23.github.io/Datum-4B/media/datum-4b.jpg">
   <link rel="icon" type="image/svg+xml" href="media/mark.svg">
@@ -63,11 +63,10 @@
     <nav id="navigation" aria-label="Research sections">
       <a href="#overview" aria-current="location">Overview</a>
       <a href="#demos">Demos</a>
+      <a href="#why">Why Datum?</a>
       <a href="#method">Method</a>
       <a href="#results">Results</a>
-      <a href="#controls">Controls</a>
-      <a href="#skills">Skills</a>
-      <a href="#questions">FAQ</a>
+      <a href="#skills">What RL adds</a>
     </nav>
     <div class="tools">
       <a class="btn small cite" href="#citation"><svg><use href="#ico-paper"/></svg>Resources</a>
@@ -79,7 +78,7 @@
   <section id="overview" class="hero">
     <div class="wrap hero-in">
       <div class="intro">
-        <p class="kicker"><span></span> Simulation to reality</p>
+        <p class="kicker"><span></span> Native robot-use agents</p>
         <h1>Datum<em>-4B</em></h1>
         <p class="subtitle">A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</p>
         <div class="byline" role="group" aria-label="Authors">
@@ -103,11 +102,12 @@
           </ul>
           <p><sup>†</sup> Corresponding author</p>
         </details>
-        <p class="lede">With <strong>37.5 H100-equivalent GPU-hours</strong>, we trained a 4B model that matched PEAR-27B on LIBERO and transferred to a real robot. Scripts in simulation supplied both the reasoning and the actions, without human demonstrations or a teacher model.</p>
+        <p class="lede">Datum teaches vision–language models to control robots <strong>without human demonstrations or a stronger teacher model</strong>. We use scripts to generate demonstrations from simulator state. Each demonstration shows the model how to reason about the next move and issue the corresponding robot command.</p>
+        <p class="lede">With supervised fine-tuning (SFT) alone, Datum-4B achieved a <b>74.3%</b> success rate on LIBERO. PEAR-27B, a larger robot agent trained with online reinforcement learning (RL), reached <b>74.4%</b>. Datum-4B used <strong>about 1/880 of PEAR’s estimated training compute</strong>. The same model controlled a real robot without further training. Adding online RL after SFT raised Datum-4B’s LIBERO success rate to <b>80.6%</b>.</p>
         <div class="actions">
           <a class="btn solid" href="#demos"><svg><use href="#ico-play"/></svg>Watch demos</a>
           <a class="btn preprint" href="https://arxiv.org/abs/2612.35146"><svg><use href="#ico-paper"/></svg>arXiv</a>
-          <a class="cite-short" href="#bibtex">Cite</a>
+          <a class="cite-short" href="#citation">Code &amp; models</a>
         </div>
       </div>
       <figure class="stage" aria-label="Interactive illustration of the Franka Panda used in simulation">
@@ -120,20 +120,28 @@
           <svg class="coord" viewBox="0 0 104 87" aria-hidden="true"><path d="M49 50V13M49 50l39 13M49 50 16 72"/><circle cx="49" cy="50" r="3"/><text x="45" y="10">Z</text><text x="94" y="69">Y</text><text x="4" y="80">X</text></svg>
           <div class="art-ctrl">
             <button aria-label="Point cloud view" data-art="0" title="Point cloud"><svg viewBox="0 0 18 18" class="dots"><path d="M3 3h.2M9 3h.2M15 3h.2M3 9h.2M9 9h.2M15 9h.2M3 15h.2M9 15h.2M15 15h.2"/></svg></button>
-            <input id="mix" aria-label="Arm illustration, from point cloud to solid" type="range" min="0" max="100" value="57">
+            <input id="mix" aria-label="Arm illustration, from point cloud to solid" type="range" min="0" max="100" value="68">
             <button aria-label="Solid view" data-art="100" title="Solid"><svg viewBox="0 0 20 20"><path d="m10 1 8 4.5v9L10 19l-8-4.5v-9zm0 18v-9L2 5.5M10 10l8-4.5"/></svg></button>
           </div>
         </div>
       </figure>
     </div>
+    <div class="wrap highlights" aria-label="Main findings">
+      <a href="#results"><b>74.3%</b><span>LIBERO success with SFT alone</span><small>PEAR-27B reached 74.4%.</small></a>
+      <a href="#training"><b>37.5</b><span>H100-equivalent GPU-hours</span><small>For replay and supervised training</small></a>
+      <a href="#demos"><b>15<em>/20</em></b><span>Successful pick-and-place trials</span><small>On a real robot without further training</small></a>
+      <a href="#skills"><b>80.6%</b><span>LIBERO success after online RL</span><small>40 updates after SFT</small></a>
+    </div>
   </section>
-
   <section id="demos" class="section">
     <div class="wrap">
-      <div class="section-head">
-        <div><h2>Zero-shot on a real robot</h2>
-        <p>We trained on a simulated Franka and used the same weights on a different physical arm.</p>
-        <a class="match-link" href="#color-matching">Watch color matching <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12m-5-5 5 5 5-5"/></svg></a></div>
+      <p class="kicker"><span></span>Real-world demonstrations</p>
+      <h2>From simulation to a real robot</h2>
+      <p class="explain">We trained Datum-4B on a simulated Franka arm and tested it on a different robot in the real world. Without further training, it completed <strong>15 of 20 pick-and-place trials</strong>.</p>
+      <div class="section-head demo-head">
+        <div><h3>Picking up a named object</h3>
+          <p>The robot had to pick up the requested object and place it in the basket.</p>
+        </div>
         <div class="demo-actions">
         <button id="together" class="btn small"><svg><use href="#ico-play"/></svg><span>Play all three</span></button>
         <div class="switch" role="group" aria-label="Robot checkpoint" id="checkpoint">
@@ -143,28 +151,29 @@
       </div>
       <div class="gallery" id="gallery"></div>
       <div class="gallery-footer">
-        <p id="demo-detail">Selected successes, sped up. We calibrated the cameras and mapped the arm’s controls to the interface used in simulation.</p>
+        <p id="demo-detail">These videos show successful trials. Each video lists its playback speed.</p>
       </div>
       <div class="real">
         <div>
-          <h3>Pick-and-place across seven objects</h3>
-          <p>To succeed, the robot had to pick up the requested object and release it into the basket. Both Datum checkpoints completed <strong>15 of 20</strong> trials.</p>
+          <h3>How often did the robot succeed?</h3>
+          <p>We tested three models on seven objects. The pretrained model failed all 20 trials. Datum-4B completed 15 trials after SFT and the same number after reinforcement learning (RL).</p>
+          <details class="fine"><summary>Robot setup and test objects</summary><p>We calibrated the wrist camera and translated the commands to the real arm’s controls. We tested a baguette twice and six other objects three times each. The six were a blue block, a yellow block, a banana, a tube of toothpaste, a bowl, and a strawberry.</p></details>
         </div>
         <table aria-label="Real robot pick-and-place successes out of all trials">
-          <thead><tr><th scope="col">Model</th><th scope="col">Pick &amp; place</th></tr></thead>
+          <thead><tr><th scope="col">Model</th><th scope="col">Successful trials</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Qwen3.5-4B</th><td>0/20</td></tr>
+            <tr><th scope="row">Qwen3.5-4B (base)</th><td>0/20</td></tr>
             <tr><th scope="row">Datum-4B-SFT</th><td>15/20</td></tr>
             <tr><th scope="row">Datum-4B-SFT+RL</th><td>15/20</td></tr>
           </tbody>
         </table>
       </div>
-      <noscript><p>Watch the supervised checkpoint pick up a <a href="media/sft-strawberry-st2b26.mp4">strawberry</a> or a <a href="media/sft-toothpaste-tp1b29.mp4">tube of toothpaste</a>.</p></noscript>
+      <noscript><p>Watch the model trained with SFT alone pick up a <a href="media/sft-strawberry-st2b26.mp4">strawberry</a> or a <a href="media/sft-toothpaste-tp1b29.mp4">tube of toothpaste</a>.</p></noscript>
       <section id="color-matching" aria-labelledby="matching-title">
         <div class="match-intro">
-          <p class="kicker"><span></span>Color-Matched Pick-and-Place</p>
-          <h3 id="matching-title">Which block goes in which basket?</h3>
-          <p id="match-task">Only one color appears on both a block and a basket. The robot has to find the matching pair among four blocks and two baskets without being told the color.</p>
+          <h3 id="matching-title">Matching a block to a basket by color</h3>
+          <p>Both Datum models succeeded in every trial when the instruction named the yellow block or the yellow basket. Finding the pair without a color cue was harder.</p>
+          <p id="match-task">Here the robot must find the only matching pair among four blocks and two baskets. The instruction gives no color.</p>
         </div>
         <figure class="match-player">
           <div class="match-screen">
@@ -183,7 +192,7 @@
           </div>
           <figcaption>
             <strong id="match-label" aria-live="polite">SFT + RL · No color cue</strong>
-            <span>Camera frames at each step, up to placement</span>
+            <span>The model sees both views at each step.</span>
           </figcaption>
           <p id="match-error" role="status" hidden>Playback unavailable. <a href="media/match-pair-rl.mp4">Open the recording</a></p>
         </figure>
@@ -202,10 +211,10 @@
                 <td><a href="media/match-basket-rl.mp4" data-steps="15" aria-label="Play SFT plus RL, yellow basket, 5 of 5"><svg><use href="#ico-play"/></svg>5/5</a></td></tr>
             </tbody>
           </table>
-          <p class="match-hint">Select a Datum score to replay a successful trial.</p>
+          <p class="match-hint">Select a score in green to watch a successful trial.</p>
           <details>
-            <summary>Trial setup and instruction</summary>
-            <p id="match-context">In all three conditions the robot had 40 steps to put the yellow block in the yellow basket. When neither was named, we also varied the block positions. The purple block went into the pink basket once with SFT and three times with SFT + RL.</p>
+            <summary>Test setup and original instruction</summary>
+            <p id="match-context">The robot had 40 steps to put the yellow block in the yellow basket. We varied the positions of the four blocks. In some trials, the robot put the purple block in the pink basket instead.</p>
             <p id="match-prompt">Look at the two baskets and the four blocks on the table. Only one color appears on both a block and a basket. Identify that color first. Pick up only the block of that color and place it into the basket of the same color. Keep this target color throughout the task.</p>
           </details>
         </div>
@@ -213,13 +222,139 @@
     </div>
   </section>
 
+
+  <section id="why" class="section">
+    <div class="wrap why-layout">
+      <div class="copy">
+        <p class="kicker"><span></span>Why Datum?</p>
+        <h2>Demonstrations help when rewards are rare</h2>
+        <p>A demonstration shows the model what to do at each step. This helps when the model rarely completes a task on its own.</p>
+        <p>We first tried training Qwen3.5-4B on LIBERO with online RL. The model succeeded just <strong>4 times in 1,952 attempts</strong>. Our RL algorithm needed both successes and failures from the same starting position. We had too few successes to make even one update.</p>
+        <p>We used scripts to show the model how to complete each task in simulation. Each demonstration paired every robot command with the reasoning behind it.</p>
+      </div>
+      <figure class="paired" aria-labelledby="paired-title">
+        <figcaption id="paired-title">The same 200 LIBERO trials before and after SFT</figcaption>
+        <div class="comparison"><div><span>Before SFT</span><b>1<small> / 200</small></b></div><div class="squares" aria-hidden="true"><i class="won"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="comparison"><div><span>After SFT</span><b>155<small> / 200</small></b></div><div class="squares" aria-hidden="true"><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i class="won"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <p class="note">Each green square represents one success. This comparison uses five starting positions per task. The full LIBERO evaluation uses 50 per task and covers 2,000 trials.</p>
+      </figure>
+    </div>
+  </section>
+
   <section id="method" class="section">
     <div class="wrap">
-      <p class="kicker"><span></span>Simulator supervision</p>
-      <h2>How does a script teach a robot to act?</h2>
-      <p class="explain">The simulator knows where each object is and whether the fingers are touching it. A script uses these measurements to choose the next move and explain why it makes sense.</p>
-      <div class="method-body">
-        <div class="chain">
+      <p class="kicker"><span></span>Method</p>
+      <h2>How Datum teaches a model to control a robot</h2>
+      <p class="explain">At each step, the model uses two camera views, the robot’s state, and the instructions to explain its next move and write a text command. A controller executes that command. The model then sees the result and decides what to do next.</p>
+      <div class="story-row">
+        <div class="copy">
+          <h3>Learning to reason and act</h3>
+          <p>We train Datum-4B to generate both the reasoning behind each move and the command that carries it out. A script uses the positions of the gripper and the object in the simulator to calculate the move. It fills in a template to explain the calculation and writes the matching command.</p>
+          <p>For example, the robot needs to move its open gripper above a box of chocolate pudding before reaching down to grasp it. The model must locate the box from the camera images.</p>
+          <h4>One movement, two ways to describe it</h4>
+          <p>We vary the coordinate system so the model learns to follow the control instructions. Rotate the axes by 90° to see how the reasoning and the command change. The gripper still moves to the same point.</p>
+        </div>
+
+<figure id="datum-motion" aria-label="One movement in two coordinate systems">
+  <figcaption class="motion-title">
+    <strong>Top view</strong>
+    <div class="switch" role="group" aria-label="Choose a coordinate system">
+      <button type="button" data-frame="default" aria-pressed="true">Default axes</button>
+      <button type="button" data-frame="rotated" aria-pressed="false">Rotated axes</button>
+    </div>
+  </figcaption>
+  <svg class="motion-canvas" viewBox="0 0 432 210" role="img" aria-label="The gripper moves to the right and slightly down in this top view. Its path stays the same when the axes rotate.">
+    <defs>
+      <pattern id="datum-cm-grid" width="24" height="24" x="98" y="104" patternUnits="userSpaceOnUse">
+        <path d="M0 24V0H24" stroke="#d5e5dc" stroke-width="1.2" fill="none"/>
+      </pattern>
+    </defs>
+    <rect width="432" height="210" fill="url(#datum-cm-grid)"/>
+    <path d="M98 104H333.2V142.4" stroke="#659688" stroke-width="1.3" stroke-dasharray="4 4" fill="none"/>
+    <g text-anchor="middle">
+      <text class="motion-distance" data-horizontal x="252" y="91">x = 9.8</text>
+      <text class="motion-distance" data-vertical x="382" y="128">y = −1.6</text>
+      <g class="motion-axis">
+        <path d="M98 50V104H152M146 99L152 104L146 109M93 56L98 50L103 56" fill="none" stroke="#465f57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <text class="motion-axis-label" x="171" y="104" dominant-baseline="central" style="transform-origin:171px 104px">+x</text>
+        <text class="motion-axis-label" x="98" y="31" dominant-baseline="central" style="transform-origin:98px 31px">+y</text>
+      </g>
+      <g transform="translate(98 104) rotate(9.2726)" fill="var(--accent)">
+        <path d="M0 0H211" stroke="var(--accent)" stroke-width="3"/>
+        <path d="M221 0L206 -6L208 0L206 6Z"/>
+      </g>
+      <circle cx="98" cy="104" r="6" fill="var(--ink)" stroke="white" stroke-width="2"/>
+      <text x="98" y="139">Gripper</text>
+      <circle cx="333.2" cy="142.4" r="11" fill="white" stroke="var(--accent)" stroke-width="1.8"/>
+      <circle cx="333.2" cy="142.4" r="5.5" fill="var(--accent)"/>
+      <text x="333.2" y="179">Target</text>
+    </g>
+  </svg>
+  <div class="motion-example">
+    <div class="motion-label">Scripted reasoning</div>
+    <p class="xy-explanation" aria-live="polite" aria-atomic="true">The target is 9.8 cm along +x and 1.6 cm along −y.</p>
+    <p>The gripper is 23.3 cm above the grasp point. To stop 12 cm above it, the gripper needs to move down <strong>11.3 cm</strong>.</p>
+  </div>
+  <div class="motion-command"><span class="motion-label">Robot command</span> <span>Movement in centimeters</span></div>
+  <div class="motion-values" aria-live="polite" aria-atomic="true">
+    <span>x <b data-dx>9.8</b></span>
+    <span>y <b data-dy>−1.6</b></span>
+    <span>z <b>−11.3</b></span>
+  </div>
+  <details class="fine cmd-block">
+    <summary>Full robot command</summary>
+    <pre><code id="reach-command">{"arm":{"x":9.8,"y":-1.6,"z":-11.3,"roll":0,"pitch":0,"yaw":0},"gripper":{"width":0}}</code></pre>
+  </details>
+</figure>
+
+      </div>
+      <div id="controls" class="story-row flip">
+        <div class="copy">
+          <h3>Can the model follow new control instructions?</h3>
+          <p>Changing how we described <strong>arm movements</strong> during training helped the model follow new instructions for the <strong>gripper</strong>.</p>
+          <p>We trained two models on the same movements. For one model, we described each movement in a single format. For Datum, we varied the format. Both models learned to close the gripper with −1 and open it with +1.</p>
+          <p>We then reversed the gripper commands and explained the change in the prompt. Datum completed <strong>94 of 100 trials</strong>. The model trained with a single format completed just one.</p>
+          <details class="fine"><summary>What if the gripper needs a larger value?</summary>
+            <p>We restored the original signs and required a value of at least +5 to open the gripper or −5 or less to close it. Datum failed all 100 trials with the rule alone. After we added a seven-step example showing how to close, hold, and release, it completed 91 of the same 100 trials.</p>
+          </details>
+        </div>
+              <figure class="chart" aria-labelledby="control-title">
+        <figcaption id="control-title">Task success with different gripper commands</figcaption>
+        <div class="switch ctrl-select" role="group" aria-label="Test the two policies under different gripper rules">
+          <button data-rule="standard" aria-pressed="false">Standard</button>
+          <button data-rule="reversed" aria-pressed="true">Reversed</button>
+        </div>
+        <div class="rule-readout" aria-live="polite"><span id="rule-text">Close +1 &nbsp; Open −1</span><span id="rule-count">Successes out of 100</span></div>
+        <div id="reverse-view">
+        <div class="legend"><span>Varied formats</span><span>Single format</span></div>
+        <svg viewBox="0 0 480 272" role="img" aria-label="As supervised training progresses from 25 to 100 percent, successes out of 100 rise from 54 through 75 and 86 to 94 for varied controls. With fixed controls they drop from 61 to 3 to 1 to 1.">
+          <path class="guides" d="M46 24H444 M46 73H444 M46 122H444 M46 171H444 M46 220H444"/>
+          <g class="axis" text-anchor="end"><text x="34" y="29">100</text><text x="34" y="78">75</text><text x="34" y="127">50</text><text x="34" y="176">25</text><text x="34" y="225">0</text></g>
+          <g class="axis" text-anchor="middle"><text x="62" y="250">25%</text><text x="180" y="250">50%</text><text x="298" y="250">75%</text><text x="416" y="250">100%</text></g>
+          <g class="line fixed"><path d="M62 100.44 180 214.12 298 218.04 416 218.04"/><circle cx="62" cy="100.44" r="4"/><circle cx="180" cy="214.12" r="4"/><circle cx="298" cy="218.04" r="4"/><circle cx="416" cy="218.04" r="4"/><text x="62" y="83">61</text><text x="180" y="198">3</text><text x="298" y="201">1</text><text x="416" y="201">1</text></g>
+          <g class="line varied"><path d="M62 114.16 180 73 298 51.44 416 35.76"/><circle cx="62" cy="114.16" r="4"/><circle cx="180" cy="73" r="4"/><circle cx="298" cy="51.44" r="4"/><circle cx="416" cy="35.76" r="4"/><text x="62" y="142">54</text><text x="180" y="56">75</text><text x="298" y="35">86</text><text x="416" y="19">94</text></g>
+        </svg>
+        <p>Fraction of supervised training completed</p>
+        </div>
+        <div id="standard-view" hidden>
+          <div class="final-value"><div>Varied formats <b>595 / 800</b></div><i style="--val:74.375%"></i></div>
+          <div class="final-value fixed"><div>Single format <b>585 / 800</b></div><i style="--val:73.125%"></i></div>
+          <p>Both models completed SFT. This test covers 800 trials across all four suites.</p>
+        </div>
+      </figure>
+
+      </div>
+      <div class="story-row" id="recovery">
+        <div class="copy">
+          <h3>Learning to recover from a missed grasp</h3>
+          <p>A successful demonstration rarely shows how to correct a mistake. We deliberately introduce errors and train the model on the corrections that lead to success.</p>
+          <p>In this simulation, we close the gripper 3 cm off target. The fingers close on empty space. The script tells the robot to reopen the gripper and raise it 5 cm before trying again.</p>
+          <p>We exclude the action that caused the miss. We keep the correction only if the script then completes the task.</p>
+          <details class="fine"><summary>Reasoning and command after the miss</summary><p>The gripper missed the box and is empty. It should open and move up 5 cm. A width command of +1 opens the fingers.</p>
+            <pre><code>{"arm":{"x":0,"y":0,"z":5.0,"roll":0,"pitch":0,"yaw":0},"gripper":{"width":1}}</code></pre>
+          </details>
+        </div>
+                <div class="chain">
           <div class="pair">
             <video id="replay" muted playsinline preload="metadata" poster="media/recovery.jpg" src="media/recovery.mp4" aria-label="Recorded simulation of an off-center grasp followed by a successful recovery. Left, external camera. Right, wrist camera."></video>
             <span>External</span><span>Wrist</span>
@@ -233,16 +368,22 @@
             <button data-sec="0">Reach</button><button data-sec="2.4">Miss</button><button data-sec="3.6" aria-pressed="true">Recover</button><button data-sec="6.9">Regrasp</button><button data-sec="10.2">Carry</button><button data-sec="13.8">Release</button>
           </div>
           <div class="step">
-            <div class="step-meta"><span id="step-title">Step 03</span><span>Scripted action label</span></div>
+            <div class="step-meta"><span id="step-title">Step 04</span><span id="step-kind">Training target</span></div>
             <p id="step-txt">Open the empty gripper and lift it 5 cm to try again.</p>
           </div>
         </div>
+
+      </div>
+      <div class="method-close">
         <div class="copy">
-          <h3>A missed grasp, step by step</h3>
-          <p>We deliberately close the gripper 3 cm off target. The simulator reports no contact with the box. The script fills in a template explaining the miss and issues a command to reopen the fingers and lift the gripper 5 cm.</p>
-          <p>We keep this correction only if the script completes the task without further help. The mistake itself never becomes a training target.</p>
-          <p>During supervised fine-tuning (SFT), Qwen3.5-4B learns to produce both the explanation and the command from two camera views, the robot state and instructions. It has to locate the box from the images.</p>
-          <details><summary>How did we generate the data?</summary><p>Scripts for six skill families generated 69,177 distinct observation–action pairs across 2,543 layouts. The 40 LIBERO tasks are the same ones we evaluate on. We exclude evaluation layouts and near-duplicates from supervised training.</p><p>Robot examples make up 70% of the training mixture. For the rest, we ask the pretrained model to answer general questions and replay its answers during fine-tuning.</p></details>
+          <h3>How much did recovery examples help?</h3>
+          <p>Adding corrections for errors we introduced raised success on LIBERO-Plus from <strong>59.6% to 63.6%</strong>. That amounts to 32 more successes in 784 trials. Both models also saw corrections for errors that occurred naturally.</p>
+          <details class="fine"><summary>Recovery during a task</summary><p>In a separate test, we moved the arm off course, made the robot drop an object, or moved the object. Across 550 trials, success fell by 2.2 percentage points for Datum and 4.4 points for the model trained without added errors. This test cannot tell us how much of the gain on LIBERO-Plus came from better recovery.</p></details>
+        </div>
+        <div class="copy">
+          <h3>How did we preserve general abilities?</h3>
+          <p>Robot examples made up 70% of the training data. For the remaining 30%, we paired general questions with the original model’s own answers. This approach, called replay, helped the model retain its general skills.</p>
+          <details class="fine"><summary>Training with and without replay</summary><p>At a quarter of the full SFT budget, replay raised mean accuracy on four general benchmarks from 57.1% to 67.3%. LIBERO success rose from 46.5% to 50.0% on the same 200 trials.</p></details>
         </div>
       </div>
     </div>
@@ -250,9 +391,26 @@
 
   <section id="results" class="section">
     <div class="wrap">
-      <p class="kicker"><span></span>Training cost</p>
-      <h2>Before the first RL update</h2>
-      <p class="explain">When we tried reinforcement learning (RL) directly on Qwen3.5-4B, the model succeeded just four times in 1,952 attempts. Even after 47.9 H100-equivalent GPU-hours, we had too few successes for a single update. We introduced SFT to give RL a better starting point. <strong>SFT alone matched PEAR-27B on LIBERO.</strong></p>
+      <p class="kicker"><span></span>Performance and efficiency</p>
+      <h2>With SFT alone, Datum-4B matched PEAR-27B on LIBERO</h2>
+      <p class="explain">Datum-4B completed 74.3% of the trials, compared with 74.4% for PEAR-27B. Datum used about <strong>1/880 of PEAR’s estimated training compute</strong> and <strong>91% less GPU time per episode</strong> at inference.</p>
+      <table class="data-table main-table" aria-label="LIBERO success and computing costs">
+        <thead><tr><th>Model</th><th>LIBERO success</th><th>Training<small>H100-equivalent GPU-hours</small></th><th>Inference<small>GPU-seconds per episode</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PEAR-27B</th><td>74.4%</td><td>≈33,000</td><td>948</td></tr>
+          <tr><th scope="row">Datum-4B-SFT</th><td>74.3%</td><td><strong>37.5</strong></td><td>86</td></tr>
+          <tr><th scope="row">Datum-4B-SFT+RL</th><td><strong>80.6%</strong></td><td>130.1</td><td><strong>84</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="note table-note">Training costs are cumulative. We estimated PEAR’s cost for LIBERO alone. We measured inference time on the same 200 episodes for all three models, including failed attempts.</p>
+      <details id="training" class="fine"><summary>How we measured training and inference costs</summary>
+        <div class="measure-grid">
+          <p>Generating the replay answers and fine-tuning Datum took 37.5 H100-equivalent GPU-hours. Online RL added 92.6. The scripts used about 415 CPU core-hours to generate the robot demonstrations. We excluded script development, evaluation, and exploratory runs.</p>
+          <p><a href="https://arxiv.org/abs/2611.18562">PEAR</a> reported 50,000 H100-equivalent GPU-hours for LIBERO and RoboDojo together. Of the 340 updates, 225 ran on LIBERO. Assuming equal cost per update gives an estimate of about 33,000 GPU-hours for LIBERO.</p>
+          <p>For inference, we added up GPU time across devices and divided by the number of episodes. PEAR uses earlier observations and commands. Datum uses only the current observation and instructions.</p>
+          <p>We trained each Datum model once. The standard LIBERO score for the 27B model comes from the PEAR paper. We evaluated all three models on the same trials for LIBERO-Plus and LIBERO-Pro.</p>
+        </div>
+      </details>
       <figure class="compute" aria-labelledby="cost-title">
         <div class="section-head">
           <figcaption id="cost-title">LIBERO success vs. training compute</figcaption>
@@ -266,80 +424,80 @@
         <div class="reading" aria-live="polite" aria-atomic="true">
           <span id="run">Datum-4B-SFT</span><span id="cost">37.5 GPU-hours</span><span id="score">74.3% success</span>
         </div>
-        <p class="note" id="scope-note">SFT used about 1/880 of PEAR’s estimated LIBERO training compute. We assign 225 of 340 updates in the 50,000 GPU-hour run to LIBERO, assuming equal cost per update.</p>
+        <p class="note" id="scope-note">Each green point shows Datum after SFT or another 10 RL updates. Select a point to see its training cost and success rate.</p>
       </figure>
+
+      <div class="breakdown">
+        <h3>Generalization to changes in the task and scene</h3>
+        <p>Both Datum models outperformed PEAR-27B on average across the changes tested in LIBERO-Plus and LIBERO-Pro. The effect of further RL depended on what changed.</p>
+      </div>
       <div class="result-grid" id="benchmarks-section">
         <div class="bench">
-          <div class="switch" role="group" aria-label="Compare success rates or inference cost" id="benchmarks"><button data-bench="0" aria-pressed="true">LIBERO</button><button data-bench="1" aria-pressed="false">LIBERO-Pro</button><button data-bench="2" aria-pressed="false">LIBERO-Plus</button><button data-bench="3" aria-pressed="false">Inference</button></div>
+          <div class="switch" role="group" aria-label="Compare success rates or inference cost" id="benchmarks"><button data-bench="0" aria-pressed="false">LIBERO</button><button data-bench="1" aria-pressed="false">LIBERO-Pro</button><button data-bench="2" aria-pressed="true">LIBERO-Plus</button><button data-bench="3" aria-pressed="false">Inference</button></div>
           <div class="bars" id="bars" role="group" aria-label="Task success" aria-live="polite">
             <div class="bar-row"><span>Datum-4B <small>SFT</small></span><i style="--val:74.3%"></i><b>74.3%</b></div>
             <div class="bar-row ref"><span>PEAR-27B <small>LIBERO only</small></span><i style="--val:74.4%"></i><b>74.4%</b></div>
             <div class="bar-row rl"><span>Datum-4B <small>SFT + RL</small></span><i style="--val:80.6%"></i><b>80.6%</b></div>
           </div>
-          <p class="note" id="bench-note" aria-live="polite">Success on 2,000 episodes across four suites. Higher is better.</p>
+          <p class="note" id="bench-note" aria-live="polite">Success across 40 tasks, with 50 trials per task.</p>
         </div>
-        <div class="copy"><h3 id="bench-title">Where does RL still help?</h3>
-          <p id="bench-text">The largest gain came on LIBERO-10, where the robot often needs to combine familiar skills. For instance, it may have to turn on a stove and then place a pot on it.</p>
-          <p id="bench-rl">After 40 RL updates, success on these multi-stage tasks rose from <strong>42.4% to 55.4%</strong>. This suite accounted for 65 of the 127 additional successes on LIBERO.</p>
+        <div class="copy"><h3 id="bench-title">How well did the models perform on LIBERO?</h3>
+          <p id="bench-text">SFT alone brought Datum-4B within 0.1 percentage points of PEAR-27B. After 40 updates of online RL, Datum completed 127 more trials than it did after SFT alone.</p>
+          <p id="bench-rl">The scripts covered all 40 tasks. We also tested the models with changes to the tasks and scenes on LIBERO-Pro and LIBERO-Plus.</p>
         </div>
       </div>
-      <details class="scope"><summary>Compute and evaluation details</summary>
-        <div><p>The 37.5 H100-equivalent GPU-hours cover replay generation and supervised fine-tuning. We normalize GPU time by peak dense BF16 throughput. Under this convention, the 47.9 H200-hours spent on cold-start RL equal 47.9 H100-hours. Robot data generation took about 415 CPU core-hours. The estimate excludes script development, evaluation and exploratory runs.</p>
-        <p>With PEAR’s full history and batch size, only four of the required 128 groups contained both a success and a failure. We also tried the smaller batch and single observation used after SFT. The base model still made no update in 37.5 H100-equivalent GPU-hours. The 40-update SFT + RL run cost 130.1 H100-equivalent GPU-hours in total. RL sampled the standard evaluation states. In a separate 20-update run, success on 800 held-out starts rose from 74.4% to 80.3%.</p></div>
-        <p class="note fairness">We trained each Datum model once. PEAR uses a different backbone and retains the conversation history. Datum uses the current observation. The standard PEAR score comes from <a href="https://arxiv.org/pdf/2611.18562#page=16">Tang et al., Table 2</a>. On LIBERO-Pro and LIBERO-Plus we evaluated all three checkpoints on the same 112 trials per perturbation. For Pro we average the four perturbations. The <a href="results.csv" download="datum-4b-results.csv">results CSV</a> also gives the mean across all 560 trials, including 112 unmodified trials.</p>
-      </details>
-    </div>
-  </section>
 
-  <section id="controls" class="section">
-    <div class="wrap control-layout">
-      <div class="copy">
-        <p class="kicker"><span></span>Action representations</p>
-        <h2>What if the gripper commands are reversed?</h2>
-        <p>Throughout training, <strong>−1</strong> always closed the gripper and <strong>+1</strong> always opened it. At test time we reversed the two commands and told the agents about the change.</p>
-        <p>Both agents learned from the same physical trajectories. One always used the same controls. For Datum-4B-SFT, we varied how the arm movements were written, for example by rotating the coordinate axes.</p>
-        <p>The agents performed similarly under standard controls. With the gripper commands reversed, Datum-4B-SFT succeeded in <strong>94 of 100</strong> trials. The agent trained with fixed controls succeeded once.</p>
-        <details><summary>What if the gripper needs a larger number?</summary><p>Changing the sign swaps two familiar values. Requiring −5 to close introduces a magnitude the model never wrote in the gripper field. With the new rule alone, Datum-4B-SFT failed all 100 trials. Adding one worked example brought it to 91 successes.</p><p>Examples can also hurt. On a different test where the axes rotate with the wrist, Datum-4B-SFT+RL falls from 75 successes to 54 when given an example.</p></details>
-      </div>
-      <figure class="chart" aria-labelledby="control-title">
-        <figcaption id="control-title">Changing the gripper rule</figcaption>
-        <div class="switch ctrl-select" role="group" aria-label="Test the two policies under different gripper rules">
-          <button data-rule="standard" aria-pressed="false">Standard</button>
-          <button data-rule="reversed" aria-pressed="true">Reversed</button>
-        </div>
-        <div class="rule-readout" aria-live="polite"><span id="rule-text">Close +1 &nbsp; Open −1</span><span id="rule-count">Successes out of 100</span></div>
-        <div id="reverse-view">
-        <div class="legend"><span>Varied controls</span><span>Fixed controls</span></div>
-        <svg viewBox="0 0 480 272" role="img" aria-label="As supervised training progresses from 25 to 100 percent, successes out of 100 rise from 54 through 75 and 86 to 94 for varied controls. With fixed controls they drop from 61 to 3 to 1 to 1.">
-          <path class="guides" d="M46 24H444 M46 73H444 M46 122H444 M46 171H444 M46 220H444"/>
-          <g class="axis" text-anchor="end"><text x="34" y="29">100</text><text x="34" y="78">75</text><text x="34" y="127">50</text><text x="34" y="176">25</text><text x="34" y="225">0</text></g>
-          <g class="axis" text-anchor="middle"><text x="62" y="250">25%</text><text x="180" y="250">50%</text><text x="298" y="250">75%</text><text x="416" y="250">100%</text></g>
-          <g class="line fixed"><path d="M62 100.44 180 214.12 298 218.04 416 218.04"/><circle cx="62" cy="100.44" r="4"/><circle cx="180" cy="214.12" r="4"/><circle cx="298" cy="218.04" r="4"/><circle cx="416" cy="218.04" r="4"/><text x="62" y="83">61</text><text x="180" y="198">3</text><text x="298" y="201">1</text><text x="416" y="201">1</text></g>
-          <g class="line varied"><path d="M62 114.16 180 73 298 51.44 416 35.76"/><circle cx="62" cy="114.16" r="4"/><circle cx="180" cy="73" r="4"/><circle cx="298" cy="51.44" r="4"/><circle cx="416" cy="35.76" r="4"/><text x="62" y="142">54</text><text x="180" y="56">75</text><text x="298" y="35">86</text><text x="416" y="19">94</text></g>
-        </svg>
-        <p>Fraction of supervised training completed</p>
-        </div>
-        <div id="standard-view" hidden>
-          <div class="final-value"><div>Varied controls <b>595 / 800</b></div><i style="--val:74.375%"></i></div>
-          <div class="final-value fixed"><div>Fixed controls <b>585 / 800</b></div><i style="--val:73.125%"></i></div>
-          <p>Final SFT checkpoints · All four LIBERO suites</p>
-        </div>
-      </figure>
+      <details class="fine general"><summary>Performance on general language and vision tasks</summary>
+        <p>After SFT, mean accuracy across four benchmarks stayed within one percentage point of the pretrained model’s score. It fell by another 1.6 percentage points after online RL.</p>
+        <table class="data-table" aria-label="Accuracy on general benchmarks">
+          <thead><tr><th>Benchmark</th><th>Base</th><th>SFT</th><th>SFT + RL</th></tr></thead>
+          <tbody><tr><th scope="row">ERQA</th><td>50.0%</td><td>48.8%</td><td>46.5%</td></tr>
+            <tr><th scope="row">GPQA Diamond</th><td>77.4%</td><td>76.5%</td><td>78.2%</td></tr>
+            <tr><th scope="row">MMMU</th><td>73.2%</td><td>71.7%</td><td>71.0%</td></tr>
+            <tr><th scope="row">RealWorldQA</th><td>81.0%</td><td>81.0%</td><td>76.0%</td></tr>
+            <tr><th scope="row">Mean</th><td>70.4%</td><td>69.5%</td><td>67.9%</td></tr>
+          </tbody>
+        </table>
+      </details>
     </div>
   </section>
 
   <section id="skills" class="section" aria-labelledby="skills-title">
     <div class="wrap">
-      <div class="probe-layout">
+      <p class="kicker"><span></span>Learning from interaction</p>
+      <h2 id="skills-title">What does RL add beyond SFT?</h2>
+      <p class="explain">Online RL raised success on LIBERO from <strong>74.3% to 80.6%</strong>. The largest gains came on tasks that combine familiar skills. In a separate test, the agent failed to learn a new skill from task rewards alone within 20 RL updates.</p>
+      <div class="probe-layout rl-block">
         <div class="copy">
-          <p class="kicker"><span></span>Learning from interaction</p>
-          <h2 id="skills-title">Can RL teach a skill missing from the demonstrations?</h2>
-          <p>We trained a second agent without examples of turning a stove knob. Both agents practiced all 40 tasks over 20 RL updates. We then asked them to turn on the stove in 20 held-out layouts.</p>
-          <p>With demonstrations, the agent improved from <strong>8 to 16 successes</strong>. Without them, it scored 0 out of 20 both times, even as it improved on the 38 tasks that did not require that skill.</p>
-          <p>Within this budget, RL improved a skill the agent had already seen. It did not teach that skill from scratch.</p>
+          <h3>RL helped most on multi-stage tasks</h3>
+          <p>After 40 RL updates, success rose in all four LIBERO suites. The largest gain was <strong>13 percentage points on LIBERO-10</strong>. On the other three suites, gains ranged from 2.4 to 5 points.</p>
+          <p>In one LIBERO-10 task, the robot must turn on a stove and then place a pot on it. It has already practiced both skills during SFT. A mistake at either step can cause the whole task to fail.</p>
+          <details class="other-tasks"><summary>Did the gains carry over to new layouts?</summary>
+            <p>The main RL run sampled the standard evaluation layouts. In a separate run, we set aside 20 layouts per task. After 20 updates, success on these 800 trials rose from 74.4% to 80.3%.</p>
+          </details>
+        </div>
+        <figure class="suite-figure">
+          <figcaption>Success by LIBERO suite after 40 RL updates</figcaption>
+          <table aria-label="Success rates by suite, with gains in percentage points">
+            <thead><tr><th>Suite</th><th>SFT</th><th>SFT + RL</th><th>Gain</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Spatial</th><td>84.0%</td><td>89.0%</td><td>+5.0</td></tr>
+              <tr><th scope="row">Object</th><td>97.0%</td><td>99.4%</td><td>+2.4</td></tr>
+              <tr><th scope="row">Goal</th><td>73.6%</td><td>78.6%</td><td>+5.0</td></tr>
+              <tr><th scope="row">LIBERO-10</th><td>42.4%</td><td>55.4%</td><td>+13.0</td></tr>
+            </tbody>
+          </table>
+          <p class="probe-note">Each suite includes 500 trials. Gains are in percentage points.</p>
+        </figure>
+      </div>
+      <div class="probe-layout rl-block">
+        <div class="copy">
+          <h3>Could the agent learn to turn the knob without demonstrations?</h3>
+          <p>In a separate experiment, we removed all knob-turning examples from one model’s SFT data. Both models then practiced all 40 tasks for 20 RL updates. They received a reward only for completing a task.</p>
+          <p>With knob-turning demonstrations, the agent went from <strong>8 to 16 successes in 20 trials</strong>. The agent trained without these demonstrations failed all 20 trials both before and after RL. Both agents improved on the other 38 tasks.</p>
         </div>
         <figure class="skill-figure" aria-labelledby="skill-caption">
-          <figcaption id="skill-caption">Turning on the stove</figcaption>
+          <figcaption id="skill-caption">Turning on the stove after 20 RL updates</figcaption>
           <div class="skill-head"><span>Knob examples</span><span>SFT</span><span>SFT + RL</span></div>
           <div class="skill-row">
             <span>Included</span><strong>8<small>/20</small></strong><strong>16<small>/20</small></strong>
@@ -349,19 +507,24 @@
             <span>Withheld</span><strong>0<small>/20</small></strong><strong>0<small>/20</small></strong>
             <i style="--n:0" aria-hidden="true"></i><i style="--n:0" aria-hidden="true"></i>
           </div>
-          <p class="probe-note">Each filled mark represents one successful trial.</p>
-          <details class="other-tasks"><summary>What happened on the other 38 tasks?</summary>
+          <p class="probe-note">Each filled mark represents one success. We kept all 20 test layouts out of RL training.</p>
+          <details class="other-tasks"><summary>Results on the other 38 tasks</summary>
             <p>On tasks that never require turning the knob, the agent with knob demonstrations improved from 577 to 606 successes out of 760. The agent without them improved from 580 to 605.</p>
           </details>
         </figure>
       </div>
+
+      <div class="rl-end">
+        <h3>Why demonstrations still matter</h3>
+        <p>When every attempt fails, the final reward gives the agent no way to tell which actions helped. In our experiments, RL made a familiar skill more reliable. The agent that had never seen the skill in a demonstration did not learn it from task rewards alone within 20 updates.</p>
+      </div>
       <details id="insight" class="extra-probe">
-        <summary>Additional experiment · Prompting the pretrained 27B model</summary>
+        <summary>Additional experiment with the pretrained 27B model</summary>
         <div class="probe-layout">
           <div class="copy">
             <p class="kicker"><span></span> Appendix A.2</p>
-            <h2 id="insight-title">What can the 27B model do before RL?</h2>
-            <p>We tested the original model behind <a href="https://mit-han-lab.github.io/pear-blog/" target="_blank" rel="noopener">PEAR</a> on 120 LIBERO episodes. It completed only one. In several failures, it reached for the right kind of object but missed the grasp by a few centimeters.</p>
+            <h3 id="insight-title">How much can a better prompt help?</h3>
+            <p>With the original <a href="https://mit-han-lab.github.io/pear-blog/" target="_blank" rel="noopener">PEAR</a> prompt, the pretrained Qwen3.8-27B model completed just 1 of 120 LIBERO trials. In several failures, it reached for the right kind of object but missed the grasp by a few centimeters.</p>
             <p>We repeated the same episodes with the object positions, clearer control instructions and two examples in the prompt. The model completed <strong>58 of 120</strong> without any training. Try changing the information in the prompt.</p>
             <p>We used the extra information only for this test. At deployment, Datum has to locate objects from the camera images.</p>
           </div>
@@ -375,7 +538,7 @@
               <div class="tally"><span>Original prompt</span><b>1 / 120</b><i style="--pct:0.8333%"></i></div>
               <div class="tally chosen"><span id="cue-name">Both cues</span><b id="cue-score">58 / 120</b><i id="cue-meter" style="--pct:48.3333%"></i></div>
               <div class="tally"><span>PEAR-27B · LIBERO only</span><b>93 / 120</b><i style="--pct:77.5%"></i></div>
-              <div class="gap-read"><strong id="cue-gap">62%</strong><span>of the gap to PEAR closed<br>by changing the prompt</span></div>
+              <div class="gap-read"><strong id="cue-gap">62%</strong><span>of the gap to PEAR closed<br>with this prompt</span></div>
             </div>
             <p class="probe-note">Episodes solved on LIBERO, trials 0–2. The gap is measured against the LIBERO-only PEAR checkpoint.</p>
             <noscript>With rules and examples alone the backbone solves 20 episodes. With positions alone it solves 40.</noscript>
@@ -385,34 +548,22 @@
     </div>
   </section>
 
+
   <section id="questions" class="section">
     <div class="wrap questions-layout">
       <div>
-        <p class="kicker"><span></span> Practical questions</p>
+        <p class="kicker"><span></span>Practical details</p>
         <h2>Training and deployment</h2>
-
       </div>
       <div class="questions copy">
-        <details open><summary>What can I reuse with another backbone?</summary>
-          <p>The 69,177 robot examples come from simulator scripts. You can train another model on the same examples. To include general replay, generate answers to the general questions with the new model.</p>
+        <details><summary>How did we build the training set?</summary>
+          <p>We wrote scripts for six skills and ran them on 2,543 layouts across 40 LIBERO tasks. We excluded layouts that matched or closely resembled the evaluation layouts. The scripts produced 69,177 distinct examples, which we sampled to create 98,832 robot training records.</p>
         </details>
-        <details><summary>What still has to be written by hand?</summary>
-          <p>The scripts encode how to perform each skill. They share a framework and total about 4,500 lines of Python. A new skill can require new code.</p>
+        <details><summary>Can another model use the same demonstrations?</summary>
+          <p>Yes. The robot demonstrations come from the simulator. To preserve a new model’s general abilities, generate the replay answers with that model. Teaching a new skill may require writing a new script.</p>
         </details>
-        <details><summary>Did the recovery examples help?</summary>
-          <p>Without deliberately injected errors, the script still corrected natural mistakes. Adding the injected errors raised LIBERO-Plus success from 59.6% to 63.6%. A separate test with disturbances during execution did not establish how much of the gain came from better recovery.</p>
-        </details>
-        <details><summary>What changes when the agent moves to a real robot?</summary>
-          <p>We align the wrist images with the simulated view using a fixed calibration for each camera setup. We also translate the model’s commands to the arm’s control interface. The model weights stay fixed.</p>
-          <p>The robot gets camera images, its own state and instructions. Object positions from the simulator are only used to generate training labels.</p>
-        </details>
-        <details><summary>How much compute does inference take?</summary>
-          <p>On the same subset of LIBERO, Datum-4B-SFT used 86 GPU-seconds per episode and Datum-4B-SFT+RL used 84. PEAR-27B (LIBERO-only) used 948. We sum GPU time across devices and include unsuccessful episodes.</p>
-          <p>On a single A800, Datum-4B ran 32 simulated environments in parallel with 20.7 GiB of peak GPU memory in BF16.</p>
-        </details>
-        <details><summary>Does the model keep its general abilities?</summary>
-          <p>Across four general benchmarks, the pretrained model averaged 70.4%. Replaying its own answers during fine-tuning kept the supervised model at 69.5%. After RL the score fell to 67.9%.</p>
-          <p>At a quarter of the way through fine-tuning, the model with replay scored 67.3% and the model without it scored 57.1%.</p>
+        <details><summary>How did we adapt the model to a real robot?</summary>
+          <p>We kept the weights fixed. We aligned the wrist camera view with the simulated view and converted between the two robots’ coordinate systems. At each step, the model estimated object positions from the camera images.</p>
         </details>
       </div>
     </div>
@@ -420,25 +571,23 @@
 
   <section id="citation" class="section">
     <div class="wrap">
-      <div class="section-head"><h2>Paper &amp; resources</h2></div>
-      <div class="paper-row">
-        <div>
+      <div class="section-head"><h2>Paper and resources</h2></div>
+      <div class="paper-text">
+        <div class="paper-row">
           <h3>Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</h3>
           <p class="availability">arXiv:2612.35146 · <a href="https://arxiv.org/pdf/2612.35146">Download PDF</a></p>
+          <details class="fine" id="abstract"><summary>Read the abstract</summary>
+            <p>We study how to post-train open-weight vision-language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B vision-language model using online reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots. However, when we applied the same approach to Qwen3.5-4B on LIBERO, the model succeeded in only 4 of 1,952 attempts, too few for a single policy update. To address this cold-start problem, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher model. Datum uses simulator state to generate scripted demonstrations that provide supervision for both reasoning and actions. We augment these demonstrations to help the agent generalize across action representations and recover from execution errors. Surprisingly, SFT alone enabled Datum-4B to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using about 1/880 of PEAR's estimated training compute on this benchmark. Datum-4B also transferred zero-shot to a real robot while largely retaining its general capabilities. Further online RL raised LIBERO success to 80.6%, with the largest gains on multi-stage tasks that combined familiar skills. Our findings suggest that online RL can improve the reliability of skills learned from demonstrations, while acquiring new skills from task rewards alone remains challenging.</p>
+          </details>
+          <h4>Code and model weights</h4>
+          <div class="resource-links">
+            <a href="https://arxiv.org/abs/2612.35146">Paper</a>
+            <a href="https://github.com/bennidict23/Datum-4B">GitHub</a>
+            <a href="https://huggingface.co/benni23/Datum-4B-SFT">SFT model</a>
+            <a href="https://huggingface.co/benni23/Datum-4B-RL">SFT + RL model</a>
+          </div>
+          <a class="btn small csv" href="results.csv" download="datum-4b-results.csv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>Download results (CSV)</a>
         </div>
-        <div class="resource-links">
-          <a href="https://arxiv.org/abs/2612.35146">Paper ↗</a>
-          <a href="https://github.com/bennidict23/Datum-4B">GitHub ↗</a>
-          <a href="https://huggingface.co/benni23/Datum-4B-SFT">SFT weights ↗</a>
-          <a href="https://huggingface.co/benni23/Datum-4B-RL">SFT + RL weights ↗</a>
-          <a href="results.csv" download="datum-4b-results.csv"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>Results CSV</a>
-        </div>
-      </div>
-      <div class="paper-text">
-        <article id="abstract" aria-labelledby="abstract-title">
-          <h3 id="abstract-title">Abstract</h3>
-          <p>We study how to post-train open-weight vision-language models as native robot-use agents (RUAs) that generate text commands directly from images, robot state, and instructions. PEAR trained a 27B vision-language model using online reinforcement learning (RL) in simulation and demonstrated zero-shot transfer to real robots. However, when we applied the same approach to Qwen3.5-4B on LIBERO, the model succeeded in only 4 of 1,952 attempts, too few for a single policy update. To address this cold-start problem, we introduce Datum, a simple approach to supervised fine-tuning (SFT) that requires neither human demonstrations nor a stronger teacher model. Datum uses simulator state to generate scripted demonstrations that provide supervision for both reasoning and actions. We augment these demonstrations to help the agent generalize across action representations and recover from execution errors. Surprisingly, SFT alone enabled Datum-4B to match PEAR-27B on LIBERO (74.3% vs. 74.4% success) using about 1/880 of PEAR's estimated training compute on this benchmark. Datum-4B also transferred zero-shot to a real robot while largely retaining its general capabilities. Further online RL raised LIBERO success to 80.6%, with the largest gains on multi-stage tasks that combined familiar skills. Our findings suggest that online RL can improve the reliability of skills learned from demonstrations, while acquiring new skills from task rewards alone remains challenging.</p>
-        </article>
         <div id="bibtex">
           <div class="cite-head"><h3>Citation</h3><button class="btn small" id="copy"><svg><use href="#ico-copy"/></svg><span aria-live="polite">Copy BibTeX</span></button></div>
           <pre><code id="quickstart">@misc{zhang2026datum,
@@ -457,7 +606,7 @@
   primaryClass = {cs.RO},
   url = {https://arxiv.org/abs/2612.35146}
 }</code></pre>
-          <a href="datum.bib" download="datum.bib" class="bib-download">Download BibTeX ↓</a>
+          <a href="datum.bib" download="datum.bib" class="bib-download">Download BibTeX</a>
         </div>
       </div>
     </div>
