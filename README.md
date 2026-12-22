@@ -3,7 +3,8 @@
   <h3>A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents</h3>
   <p>Chubin Zhang · Zhibin Wang · He Zhu · Xingrui Yu · Yikai Zhao · Yuhan Chen · Bo An · Lingkai Kong</p>
   <p>
-    <a href="https://github.com/bennidict23/Datum-4B/tree/project-page">Project page source</a> &nbsp;·&nbsp;
+    <a href="https://arxiv.org/abs/2612.35146">arXiv</a> &nbsp;·&nbsp;
+    <a href="https://bennidict23.github.io/Datum-4B/">Project page</a> &nbsp;·&nbsp;
     <a href="#checkpoints"><strong>Checkpoints</strong></a> &nbsp;·&nbsp;
     <a href="#install">Quickstart</a> &nbsp;·&nbsp;
     <a href="examples/real_robot/">Real robot</a> &nbsp;·&nbsp;
@@ -21,14 +22,12 @@ We fine-tuned [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) to give reinf
 
 ## Checkpoints
 
-> **Private preview.** Both checkpoints require access until release. You can [inspect a training example](#start-with-a-missed-grasp) or [replay a real observation](#try-a-real-observation) without weights.
-
 | Checkpoint in the paper | Hugging Face ID | LIBERO | LIBERO-Plus | LIBERO-Pro | GPU-hours¹ |
 |:---|:---|---:|---:|---:|---:|
 | **Datum-4B-SFT** | [`benni23/Datum-4B-SFT`](https://huggingface.co/benni23/Datum-4B-SFT) | 74.3% | 63.6% | 63.4% | 37.5 |
 | **Datum-4B-SFT+RL** | [`benni23/Datum-4B-RL`](https://huggingface.co/benni23/Datum-4B-RL) | **80.6%** | **73.2%** | **68.3%** | 130.1 |
 
-¹ Cumulative H100-equivalent GPU-hours, including the cost of generating answers for general replay. LIBERO-Plus covers seven perturbations (784 trials). LIBERO-Pro covers four (448 trials), excluding unmodified trials. [Results and trial counts (CSV)](https://github.com/bennidict23/Datum-4B/blob/project-page/results.csv)
+¹ Cumulative H100-equivalent GPU-hours, including the cost of generating answers for general replay. LIBERO-Plus covers seven perturbations (784 trials). LIBERO-Pro covers four (448 trials), excluding unmodified trials. [Results and trial counts (CSV)](https://bennidict23.github.io/Datum-4B/results.csv)
 
 Use **SFT** to start a new RL run or study the supervised policy. Use **SFT+RL** for the final policy after 40 RL updates. Each checkpoint loads independently. Pass the Hugging Face ID or a local directory to `--model`. Evaluation does not require the RL stack.
 
@@ -240,7 +239,7 @@ Follow `runs/rl/train.log`. Every ten updates the launcher saves a checkpoint an
 For the paper citation, see [CITATION.cff](CITATION.cff) or copy the BibTeX entry below.
 
 ```bibtex
-@unpublished{zhangDatum,
+@misc{zhang2026datum,
   title = {{Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents}},
   author = {Zhang, Chubin and
             Wang, Zhibin and
@@ -250,7 +249,11 @@ For the paper citation, see [CITATION.cff](CITATION.cff) or copy the BibTeX entr
             Chen, Yuhan and
             An, Bo and
             Kong, Lingkai},
-  note = {Research manuscript}
+  year = {2026},
+  eprint = {2612.35146},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2612.35146}
 }
 ```
 

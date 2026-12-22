@@ -21,8 +21,9 @@ authors:
   family-names: Kong
 repository-code: https://github.com/bennidict23/Datum-4B
 license: Apache-2.0
-abstract: Datum is a 4B native robot-use agent trained with scripted demonstrations in simulation. It predicts
-  arm and gripper commands directly in text from camera images, robot state and instructions.
+abstract: Datum is a 4B native robot-use agent trained with scripted demonstrations
+  in simulation. It predicts arm and gripper commands directly in text from camera
+  images, robot state and instructions.
 keywords:
 - native robot-use agents
 - robot manipulation
@@ -32,7 +33,7 @@ keywords:
 - supervised fine-tuning
 - reinforcement learning
 preferred-citation:
-  type: unpublished
+  type: article
   title: 'Datum: A Simple yet Surprisingly Strong Baseline for Native Robot-Use Agents'
   authors:
   - given-names: Chubin
@@ -51,4 +52,7 @@ preferred-citation:
     family-names: An
   - given-names: Lingkai
     family-names: Kong
-  notes: Research manuscript
+  journal: arXiv preprint arXiv:2612.35146
+  year: 2026
+  url: https://arxiv.org/abs/2612.35146
+url: https://bennidict23.github.io/Datum-4B/
