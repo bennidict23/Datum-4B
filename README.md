@@ -5,103 +5,141 @@
   <p>
     <a href="https://arxiv.org/abs/2612.35146">arXiv</a> &nbsp;·&nbsp;
     <a href="https://bennidict23.github.io/Datum-4B/">Project page</a> &nbsp;·&nbsp;
-    <a href="#checkpoints"><strong>Checkpoints</strong></a> &nbsp;·&nbsp;
-    <a href="#install">Quickstart</a> &nbsp;·&nbsp;
-    <a href="examples/real_robot/">Real robot</a> &nbsp;·&nbsp;
-    <a href="#run-a-libero-episode">LIBERO</a> &nbsp;·&nbsp;
-    <a href="#generate-the-missed-grasp">Generate data</a> &nbsp;·&nbsp;
-    <a href="#train-an-agent">SFT</a> &nbsp;·&nbsp;
-    <a href="#continue-from-sft-with-rl">RL</a> &nbsp;·&nbsp;
+    <a href="#see-datum-in-action">Demos</a> &nbsp;·&nbsp;
+    <a href="#key-results">Results</a> &nbsp;·&nbsp;
+    <a href="#quickstart"><strong>Quickstart</strong></a> &nbsp;·&nbsp;
+    <a href="#checkpoints">Checkpoints</a> &nbsp;·&nbsp;
+    <a href="#train-your-own-agent">Training</a> &nbsp;·&nbsp;
     <a href="#citation">Cite</a>
   </p>
 </div>
 
-**Datum** is a training method for native robot-use agents (RUAs). Given two camera views, the robot state and instructions, a vision–language model explains its next move and writes the arm and gripper commands directly in text. Scripts in simulation supply both the explanations and the actions. No human demonstrations, teacher distillation or real-robot training data are needed.
+**Datum** teaches vision–language models to control robots **without human demonstrations or a stronger teacher model**. We use scripts to generate demonstrations from simulator state. At each step, the script explains how to choose the next move and gives the corresponding command for the arm and gripper.
 
-We fine-tuned [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) to give reinforcement learning (RL) a better starting point. **Supervised fine-tuning alone** was enough for **Datum-4B-SFT** to match [PEAR-27B](https://arxiv.org/abs/2611.18562) on LIBERO (74.3% vs. 74.4%) in **37.5 H100-equivalent GPU-hours**. The same checkpoint transferred from a simulated Franka to a different physical arm and completed **15 of 20** pick-and-place trials across seven objects. Another 40 RL updates brought **Datum-4B-SFT+RL** to **80.6%** on LIBERO.
+With **supervised fine-tuning (SFT) alone**, Datum-4B achieved a **74.3% success rate on LIBERO**. That matches the **74.4%** achieved by [PEAR-27B](https://arxiv.org/abs/2611.18562), a larger robot agent trained with online reinforcement learning (RL). Datum-4B used about **1/880 of PEAR’s estimated training compute** on LIBERO. The same model controlled a real robot without further training. Adding online RL raised its LIBERO success rate to **80.6%**.
 
-## Checkpoints
+[![Three real robot trials. From left to right, Datum-4B picks up a strawberry, a bowl and a tube of toothpaste and places each in a basket.](assets/pick-and-place.gif)](https://bennidict23.github.io/Datum-4B/#demos)
 
-| Checkpoint in the paper | Hugging Face ID | LIBERO | LIBERO-Plus | LIBERO-Pro | GPU-hours¹ |
-|:---|:---|---:|---:|---:|---:|
-| **Datum-4B-SFT** | [`benni23/Datum-4B-SFT`](https://huggingface.co/benni23/Datum-4B-SFT) | 74.3% | 63.6% | 63.4% | 37.5 |
-| **Datum-4B-SFT+RL** | [`benni23/Datum-4B-RL`](https://huggingface.co/benni23/Datum-4B-RL) | **80.6%** | **73.2%** | **68.3%** | 130.1 |
+*Trained in simulation, tested on a real arm. These sped-up clips show three successful trials with Datum-4B-SFT.* [Watch the full videos](https://bennidict23.github.io/Datum-4B/#demos)
 
-¹ Cumulative H100-equivalent GPU-hours, including the cost of generating answers for general replay. LIBERO-Plus covers seven perturbations (784 trials). LIBERO-Pro covers four (448 trials), excluding unmodified trials. [Results and trial counts (CSV)](https://bennidict23.github.io/Datum-4B/results.csv)
+## See Datum in Action
 
-Use **SFT** to start a new RL run or study the supervised policy. Use **SFT+RL** for the final policy after 40 RL updates. Each checkpoint loads independently. Pass the Hugging Face ID or a local directory to `--model`. Evaluation does not require the RL stack.
+### Reasoning and acting in simulation
+
+> Pick up the chocolate pudding and place it in the basket.
+
+Where should the gripper move first? Datum-4B uses two camera views, the robot’s state and the instructions to reason about its next move. It writes a JSON command, observes the result and decides what to do next.
+
+<p align="center">
+  <a href="https://bennidict23.github.io/Datum-4B/#datum-motion"><img src="assets/libero-reach.gif" alt="First reach toward the chocolate pudding in LIBERO, with the external camera on the left and wrist camera on the right" width="576"></a>
+</p>
+
+**Reasoning from the scripted demonstration** (abridged)
+
+The grasp point is 9.8 cm along +x, 1.6 cm along −y and 23.3 cm below the open gripper. To line up 12 cm above the box, the gripper needs to move down **11.3 cm**. A width change of zero keeps it open.
+
+**Robot command**
+
+```json
+{
+  "arm": {"x": 9.8, "y": -1.6, "z": -11.3, "roll": 0, "pitch": 0, "yaw": 0},
+  "gripper": {"width": 0}
+}
+```
+
+[Rotate the coordinate axes](https://bennidict23.github.io/Datum-4B/#datum-motion) to see how the command changes for the same motion, or [run a LIBERO episode](#run-a-libero-episode) to inspect the model’s own reasoning and actions.
+
+### Zero-shot transfer to a real robot
+
+We transferred Datum-4B from a simulated Franka arm to a different physical robot **without further training**. We calibrated the cameras and mapped the commands to the new arm’s controls.
+
+**Pick-and-place.** In the [three clips above](https://bennidict23.github.io/Datum-4B/#demos), the instruction names the object. Across seven objects, Datum-4B-SFT completed **15 of 20** trials. The base model, [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B), completed none.
+
+**Color matching.** What if the instruction leaves the choice to the robot? Four blocks and two baskets are on the table. Only one block matches a basket in color. The robot has to find the pair and put the block in the matching basket.
+
+<p align="center">
+  <a href="https://bennidict23.github.io/Datum-4B/media/match-pair-sft.mp4"><img src="assets/color-matching.gif" alt="In a successful trial, Datum-4B-SFT selects the yellow block and puts it into the yellow basket. External and wrist views are shown side by side." width="576"></a>
+</p>
+
+Here, Datum-4B-SFT chose the yellow pair even though the instruction never mentioned yellow. Without a color cue, it succeeded in **2 of 10** trials. After RL, it succeeded in **4 of 10**. [Compare the trials](https://bennidict23.github.io/Datum-4B/#color-matching) or [replay the first move](#quickstart) on your computer.
+
+## Key Results
+
+| Agent | LIBERO | LIBERO-Plus | LIBERO-Pro | Training GPU-hours¹ |
+|:---|---:|---:|---:|---:|
+| [PEAR-27B](https://arxiv.org/abs/2611.18562) (LIBERO only) | 74.4% | 60.3% | 61.8% | ≈33,000 |
+| **Datum-4B-SFT** | 74.3% | 63.6% | 63.4% | **37.5** |
+| **Datum-4B-SFT+RL** | **80.6%** | **73.2%** | **68.3%** | 130.1 |
+
+¹ Cumulative H100-equivalent GPU-hours. We [estimated PEAR’s cost for LIBERO](https://bennidict23.github.io/Datum-4B/#results) from its reported training budget. Datum’s cost includes generating answers for general replay. The scripts used a separate 415 CPU core-hours to generate the robot demonstrations.
+
+**Where did RL help most?** On LIBERO-10, where the robot needs to combine several skills, success rose from **42.4% to 55.4%** after 40 online RL updates. [See the breakdown by task](https://bennidict23.github.io/Datum-4B/#skills) · [Download the results and trial counts](https://bennidict23.github.io/Datum-4B/results.csv)
 
 <details>
-<summary>Evaluation, inference cost and real-robot results</summary>
+<summary>Evaluation settings, inference cost and real-robot results</summary>
 
-The paper evaluates each agent on 2,000 LIBERO episodes. SFT solved 1,485 and SFT+RL solved 1,612. The largest gain came on multi-stage tasks in LIBERO-10 (42.4% to 55.4%). SFT used separate training layouts. The main RL run sampled the standard evaluation starts. In a separate 20-update run, success rose from 74.4% to 80.3% on 800 starts held out from RL.
+Each agent faced 2,000 LIBERO episodes. Datum-4B solved 1,485 after SFT and 1,612 after RL. SFT used separate training layouts. The main RL run sampled the standard evaluation starts. In a separate 20-update run, success rose from 74.4% to 80.3% on 800 starts held out from RL.
 
-Since the scripts cover all 40 LIBERO tasks, we also tested what happens when the goal changes in a familiar scene. Datum-4B-SFT solved 73 of 112 such trials on LIBERO-Pro.
+We evaluated seven types of changes on LIBERO-Plus (784 trials) and four on LIBERO-Pro (448 trials, excluding unmodified trials). The scripts cover all 40 LIBERO tasks. When we changed the goal in a familiar scene on LIBERO-Pro, Datum-4B-SFT solved 73 of 112 trials.
 
-On a shared subset of standard LIBERO, mean inference cost was **86 GPU-seconds per episode** for SFT, **84** for SFT+RL and **948** for PEAR-27B (LIBERO-only). This measures GPU time across devices, including failed episodes.
+On the same 200 LIBERO episodes, inference took an average of **86 GPU-seconds per episode** for SFT, **84** for SFT+RL and **948** for PEAR-27B (LIBERO only). We counted GPU time across devices, including failed episodes.
 
 | Real-robot task | Qwen3.5-4B | SFT | SFT+RL |
 |:---|---:|---:|---:|
-| Pick-and-Place | 0/20 | 15/20 | 15/20 |
-| Color-Matched Pick-and-Place · Yellow block named | 0/5 | 5/5 | 5/5 |
-| Color-Matched Pick-and-Place · Yellow basket named | 0/5 | 5/5 | 5/5 |
-| Color-Matched Pick-and-Place · Neither named | 0/10 | 2/10 | 4/10 |
+| Pick-and-place | 0/20 | 15/20 | 15/20 |
+| Color matching with the yellow block named | 0/5 | 5/5 | 5/5 |
+| Color matching with the yellow basket named | 0/5 | 5/5 | 5/5 |
+| Color matching without a color cue | 0/10 | 2/10 | 4/10 |
 
-Without a color cue, the robot had to find the only matching pair among four blocks and two baskets. We also varied the block positions across trials in this condition. The [deployment guide](examples/real_robot/) describes camera calibration and the controller mapping.
-
-Generating the robot demonstrations took another 415 CPU core-hours. These scores come from the original experiments. We have not rerun the full GPU pipeline with the release code.
+In the trials without a color cue, we also varied the positions of the blocks. These scores come from the original experiments. We have not rerun the full GPU pipeline with the release code.
 
 </details>
 
-## Install
+<a id="install"></a>
 
-For a single prediction, use Python 3.12 and Git. The example uses the two images below. It does not start a simulator or execute the predicted action.
+## Quickstart
+
+<a id="try-a-real-observation"></a>
+
+### Replay a recorded move
+
+With Python 3.12 and Git, replay the first move from the color-matching task. You don’t need a robot, a simulator or model weights.
 
 ```bash
 git clone https://github.com/bennidict23/Datum-4B.git
 cd Datum-4B
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install '.[inference]'
-
-MODEL=benni23/Datum-4B-SFT
-datum predict examples/recovery/train.jsonl --model "$MODEL" --raw
-```
-
-For **Datum-4B-SFT+RL**, set `MODEL=benni23/Datum-4B-RL` and repeat the prediction. To download a local copy first, run `hf download "$MODEL" --local-dir "checkpoints/${MODEL##*/}"`.
-
-## Start with a missed grasp
-
-The fingers closed 3 cm away from the intended grasp point. What should the robot do next?
-
-| Third-person camera | Wrist camera |
-|:---:|:---:|
-| ![Pudding on the table beside the gripper](examples/recovery/agentview.png) | ![Nearly closed fingers after the miss](examples/recovery/wrist.png) |
-
-The simulator reports that the fingers closed on empty space. The script fills in a template explaining the miss and gives the next command to reopen the fingers and lift the gripper 5 cm. We keep the correction only if the script then completes the task without further perturbations. The model must predict the explanation and action from the two images, robot state and instructions alone.
-
-Inspect the input and reference action offline with Python alone, even before installing dependencies.
-
-```bash
-python3.12 -m datum inspect examples/recovery/train.jsonl --full
-```
-
-The model never sees the **Supervised target** during prediction. Run `python -m unittest discover -s tests` to check the example formats offline.
-
-## Try a real observation
-
-Four blocks and two baskets appear in the camera views. Which block matches a basket? [Replay the first move](examples/real_robot/) without hardware or weights, then try your own arm with the same two-view interface.
-
-```bash
 python -m pip install '.[robot]'
 python examples/real_robot/replay.py
 ```
 
-The [deployment guide](examples/real_robot/) covers camera alignment, tool calibration and the three methods your driver supplies. The default mode only previews a command.
+The replay converts the recorded command into a target position of **(65.6, −8.2, 15.0) cm** and keeps the gripper open. It only previews the move. The [real-robot guide](examples/real_robot/) shows the camera views and explains how to connect your own arm.
 
-## Run a LIBERO episode
+### Checkpoints
 
-On a Linux host with EGL, install the simulator and run one task. For software rendering, install the OSMesa system library and set `MUJOCO_GL=osmesa` instead.
+| Model | Hugging Face ID | When to use it |
+|:---|:---|:---|
+| Datum-4B-SFT | [`benni23/Datum-4B-SFT`](https://huggingface.co/benni23/Datum-4B-SFT) | Study what the model learned from demonstrations or start an RL run. |
+| Datum-4B-SFT+RL | [`benni23/Datum-4B-RL`](https://huggingface.co/benni23/Datum-4B-RL) | Run the final policy after 40 online RL updates. |
+
+Both checkpoints work independently. Pass either ID or a local checkpoint directory to `--model`. You can evaluate both without installing the RL software.
+
+### Predict a new move
+
+Now give the model the same two images, robot state and instructions. Use `--raw` to see its reasoning and JSON command. This command does not move a robot.
+
+```bash
+python -m pip install '.[inference]'
+MODEL=benni23/Datum-4B-SFT
+datum predict examples/real_robot/observation.jsonl --model "$MODEL" --raw
+```
+
+To compare the two models, set `MODEL=benni23/Datum-4B-RL` and repeat the prediction. To download the weights first, run `hf download "$MODEL" --local-dir "checkpoints/${MODEL##*/}"`.
+
+### Run a LIBERO episode
+
+On Linux with EGL, run one complete task in simulation. For software rendering, install the OSMesa system library and set `MUJOCO_GL=osmesa` instead.
 
 ```bash
 python -m pip install '.[inference,sim]'
@@ -110,15 +148,9 @@ MODEL=benni23/Datum-4B-RL
 datum libero --fetch --model "$MODEL" --suite libero_object --task 8 --trial 0 --output runs/episode
 ```
 
-The first `--fetch` downloads pinned [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) and [PEAR](https://github.com/mit-han-lab/pear) sources into `~/.cache/datum`. Choose a fresh output directory for each run.
+Open `runs/episode/decisions.mp4` to see both camera views at each step. In `steps.jsonl`, each `answer` contains the model’s response and `command` gives the parsed action when available. Check `episodes.jsonl` for the outcome.
 
-| Output in `runs/episode/` | Contents |
-|---|---|
-| `decisions.mp4` | Both camera views at each decision, played at 2 fps |
-| `steps.jsonl` | Predicted commands |
-| `episodes.jsonl` | Episode outcome |
-
-To check the camera setup without weights, run `datum libero --fetch --output runs/start`. This saves the initial frames and `observation.jsonl`.
+The first `--fetch` downloads pinned versions of [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) and [PEAR](https://github.com/mit-han-lab/pear) into `~/.cache/datum`. Choose a fresh output directory for each run. To check the cameras without weights, run `datum libero --fetch --output runs/start`. This saves the initial frames and `observation.jsonl`.
 
 <details>
 <summary>Evaluate both checkpoints on all 2,000 starts</summary>
@@ -136,32 +168,88 @@ This runner uses Transformers one episode at a time. The paper used parallel vLL
 
 </details>
 
-## Generate the missed grasp
+## How Datum Works
 
-Recreate the missed grasp on CPU without downloading a model.
+**1. Generate reasoning and actions from simulator state.** A script reads the positions of the gripper and the objects, calculates the next move and fills in a template that explains the calculation. We fine-tune the model to predict both the explanation and the command. At inference, it must locate the objects from the camera images.
+
+**2. Vary the control instructions.** Changing the coordinate frame changes how the model must describe the same movement. We trained two agents with identical gripper commands but varied how one agent expressed arm movements. When we [reversed the gripper commands](https://bennidict23.github.io/Datum-4B/#controls) at evaluation, that agent succeeded in **94 of 100** trials. The agent trained with fixed controls succeeded in **1 of 100**.
+
+**3. Teach the model to correct mistakes.** We deliberately move the gripper off target during some demonstrations. For example, after it [closes on empty space](https://bennidict23.github.io/Datum-4B/#recovery), the script reopens the fingers and lifts the gripper 5 cm to try again. We exclude the action that caused the miss and keep the correction only if the script finishes the task. Adding these examples raised LIBERO-Plus success from **59.6% to 63.6%**.
+
+<a id="start-with-a-missed-grasp"></a>
+
+<details>
+<summary>Inspect the two camera views and the reference answer for a missed grasp</summary>
+
+| External camera | Wrist camera |
+|:---:|:---:|
+| ![The pudding is still on the table beside the gripper](examples/recovery/agentview.png) | ![The fingers have closed on empty space](examples/recovery/wrist.png) |
+
+From the repository root, inspect the training example with Python alone. The model never sees the supervised target during prediction.
+
+```bash
+python -m datum inspect examples/recovery/train.jsonl --full
+python -m unittest discover -s tests
+```
+
+</details>
+
+<a id="train-an-agent"></a>
+
+## Train Your Own Agent
+
+Start with the [Quickstart](#quickstart) environment. You can generate demonstrations, fine-tune a model and optionally continue training with RL. If you already have a trained SFT checkpoint, you can [go straight to RL](#continue-from-sft-with-rl).
+
+<a id="generate-the-missed-grasp"></a>
+
+### Generate demonstrations
+
+To generate training data on a Linux host with EGL, install the simulator and choose a recipe. The scripts run without model weights.
+
+```bash
+python -m pip install '.[sim]'
+export MUJOCO_GL=egl
+datum generate --fetch --recipe full --workers 8 --output data/robot
+```
+
+Use `data/robot/train.jsonl` for SFT. To resume an interrupted run, repeat the command with `--resume`. The generator checks the recipe and reuses completed jobs. See `summary.json` for verification counts and the final mix.
+
+<details>
+<summary>Generate a single example or change the recipe</summary>
+
+To try one example first, run the default recipe. It recreates the missed grasp from the training example above.
 
 ```bash
 datum generate --fetch --output runs/recovery
 datum inspect runs/recovery/train.jsonl --row 4 --full
 ```
 
-At decision 3 the script shifts the gripper by 2.4 cm along x and −1.8 cm along y before closing. Compare `label` and `executed` in `physical.jsonl`. Decision 4 teaches the recovery from that 3 cm miss. Only verified decisions enter `train.jsonl`. Each answer follows the control manual shown to the model, so the same motion can have different numerical representations.
+At decision 3 the script shifts the gripper by 2.4 cm along x and −1.8 cm along y before closing. Compare `label` and `executed` in `physical.jsonl`. Decision 4 teaches the recovery from that 3 cm miss. Only verified decisions enter `train.jsonl`.
 
-To try a different skill, change the recipe and choose a fresh output directory, e.g. `datum generate --fetch --recipe drawer_open --output runs/drawer`. See `datum generate --help` for the other skills. For the full robot dataset, run
+To try a different skill, run `datum generate --fetch --recipe drawer_open --output runs/drawer`. See `datum generate --help` for the other skills.
+
+The full recipe checks settled layouts against 3,500 reference starts, balances the four suites and samples a control manual for each training example. It keeps the standard manual 25% of the time. Other manuals vary the coordinate frame, angle units and field names. Jobs are assembled in a fixed order across workers. The regenerated rows can differ from the original run.
+
+</details>
+
+### Fine-tune a vision–language model
+
+The following command trains [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) on robot demonstrations alone. It updates LoRA adapters on the vision and language layers and saves a merged checkpoint in `runs/agent`. To include general questions as in the paper, use the mixed training recipe below instead.
 
 ```bash
-datum generate --fetch --recipe full --workers 8 --output data/robot
+python -m pip install '.[train]'
+datum sft data/robot/train.jsonl --output runs/agent
 ```
 
-To continue an interrupted run, repeat the full command with `--resume`. The generator checks the recipe and reuses completed jobs. See `summary.json` for verification counts and the final mix.
+<details>
+<summary>Check the installation or train on your own data</summary>
 
-The full recipe filters settled layouts against 3,500 reference starts, balances the four suites, then samples a control manual for each training row. It keeps the standard manual with probability 0.25. The remaining draws vary conventions such as the coordinate frame, angle units and field names. Jobs are assembled in a fixed order across workers. The regenerated rows can differ from the historical run.
+Run a single update on the bundled example to check the installation. The resulting checkpoint is only for testing. Use `--base` to supply a local base model.
 
-**Why vary the controls?** Both agents in the paper learned the same commands for opening and closing the gripper. We varied how one agent expressed arm movements. When the prompt reversed the gripper commands at test time, this agent succeeded in 94 of 100 trials. The agent trained with a fixed representation succeeded once.
-
-## Train an agent
-
-Install the training dependencies with `python -m pip install '.[train]'`.
+```bash
+datum sft examples/recovery/train.jsonl --global-batch 1 --max-steps 1 --output runs/check
+datum predict examples/recovery/train.jsonl --model runs/check --raw
+```
 
 The generated `train.jsonl` is ready for SFT. To bring your own examples, use one JSON object per decision as in [train.jsonl](examples/recovery/train.jsonl). Image paths resolve relative to their JSONL file.
 
@@ -175,50 +263,50 @@ The generated `train.jsonl` is ready for SFT. To bring your own examples, use on
 
 For a different camera setup or action vocabulary, supply your own `system`, ordered `prompt` blocks, `images` and text `answer`. Each `{"type":"image"}` consumes the next frame. Text blocks use `{"type":"text","text":"..."}`. The training loss covers the answer and end token. Keep privileged information out of the prompt. The built-in LIBERO runner expects the standard two-view convention.
 
-First check the training setup with a single update. This downloads [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) unless you supply a local checkpoint with `--base`. The resulting model is only for testing the pipeline.
+</details>
 
-```bash
-datum sft examples/recovery/train.jsonl --global-batch 1 --max-steps 1 --output runs/check
-datum predict examples/recovery/train.jsonl --model runs/check --raw
-```
-
-For a robot-only run, pass the manifest from `--recipe full` or substitute your own path. To include general replay as in the paper, use the mixed run below instead. Each process handles one example per forward pass and accumulates gradients to a global batch of 16. Training updates LoRA adapters on the vision and language layers and saves a merged checkpoint.
-
-```bash
-datum sft data/robot/train.jsonl --output runs/agent
-```
+<details>
+<summary>Mix robot demonstrations with general questions as in the paper</summary>
 
 To preserve general abilities during SFT, we mixed in the base model’s answers to general questions. Across four general benchmarks, mean accuracy went from 70.4% for the base model to 69.5% after SFT and 67.9% after RL.
 
 The paper sampled 98,832 robot records from 69,177 distinct decisions across 2,543 layouts. These were mixed with 42,357 draws from a pool of 11,487 general records. This pool included prompts from the [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) test split, so MMLU-Pro is unsuitable as a held-out evaluation for these checkpoints.
 
-To use your own pool, save it as `data/replay.jsonl` in the preformatted schema above. Set the replay fraction as a share of the combined dataset. For example, on eight GPUs, run
+To use your own pool, save it as `data/replay.jsonl` in the preformatted schema above. Set the replay fraction as a share of the combined dataset. The following example uses eight GPUs. Each process handles one example per forward pass and accumulates gradients to a global batch of 16.
 
 ```bash
 torchrun --standalone --nproc-per-node=8 -m datum sft data/robot/train.jsonl \
   --replay data/replay.jsonl --replay-fraction 0.30 --output runs/mixed
 ```
 
-## Continue from SFT with RL
+</details>
 
-Start with a merged SFT checkpoint that covers the skills you want to improve. For example, we trained two agents with and without demonstrations of how to turn a stove knob. After 20 RL updates, the first agent improved from 8/20 to 16/20 on held-out stove trials. The second stayed at 0/20.
+### Continue from SFT with RL
 
-RL samples eight episodes from each start, keeps groups that contain both successes and failures, and collects 16 such groups per update. Each decision uses the latest observation, task instruction and control manual. The only reward is task success.
+Start with a checkpoint that already covers the skills you want to improve. In our [stove experiment](https://bennidict23.github.io/Datum-4B/#skills), an agent that saw knob-turning demonstrations improved from 8/20 to 16/20 on held-out trials after 20 RL updates. An agent trained without those demonstrations stayed at 0/20.
 
-Inspect the schedule offline with Python alone. The optional second command fetches a separate PEAR checkout, applies the Datum changes and verifies the pinned verl patches. It uses Git, Bash and Perl.
+RL samples eight episodes from each start, keeps groups that contain both successes and failures, and collects 16 such groups per update. Each decision uses the latest observation, task instruction and control manual. The only reward is task success. Inspect the schedule offline with Python alone.
 
 ```bash
 python -m datum rl --plan
-python -m datum rl --prepare
 ```
 
-**GPU validation is pending.** The paper used one Linux node with eight 80 GB A800 GPUs, two for training and six for rollouts, with 48 CPU simulators. The short test uses the same GPU allocation. The original launcher checked for 450 GiB of available host memory. Use a dedicated node with a CUDA 13 compatible driver and at least 16 GiB free in `/dev/shm`.
+**GPU validation of the release code is pending.** The original experiments used eight 80 GB A800 GPUs on a single Linux node. The short test uses the same GPU allocation.
+
+<details>
+<summary>Prepare the RL environment, test two updates and run all 40 updates</summary>
+
+The paper used two GPUs for training, six for rollouts and 48 CPU simulators. The original launcher checked for 450 GiB of available host memory. Use a dedicated node with a CUDA 13 compatible driver and at least 16 GiB free in `/dev/shm`.
+
+You can run `python -m datum rl --prepare` to fetch a separate PEAR checkout, apply the Datum changes and verify the pinned verl patches. This step uses Git, Bash and Perl.
 
 Use a trained SFT checkpoint. Set `SFT` to `runs/agent` for the robot-only run, `runs/mixed` for the mixed run, or your own merged checkpoint directory. The one-update installation check may never produce a successful rollout.
 
-Install the RL stack under `.datum-rl` with the pinned PEAR installer. This builds native GPU packages and a separate LIBERO environment. Pass the same `--work-dir` to every command to use another directory. Use paths without spaces. Set `CUDA_VISIBLE_DEVICES` to the eight GPU indices assigned to this job.
+The first command installs the Hugging Face CLI and LIBERO evaluator in your current environment. The example downloads the published SFT checkpoint. The pinned PEAR installer builds the RL software and a separate LIBERO environment under `.datum-rl`. Pass the same `--work-dir` to every command to use another directory. Use paths without spaces. Set `CUDA_VISIBLE_DEVICES` to the eight GPU indices assigned to this job.
 
 ```bash
+python -m pip install '.[inference,sim]'
+export MUJOCO_GL=egl
 SFT=checkpoints/Datum-4B-SFT
 hf download benni23/Datum-4B-SFT --local-dir "$SFT"
 datum rl --install
@@ -233,6 +321,8 @@ datum rl --model "$SFT" --output runs/rl
 ```
 
 Follow `runs/rl/train.log`. Every ten updates the launcher saves a checkpoint and exports a Hugging Face model. It restarts the workers between intervals to bound host memory use. To recover after an interruption, repeat the same command with `--resume`. The launcher checks the input weights, recipe and episode order before continuing. Asynchronous sampling can change the groups selected for each update. The final model is in `runs/rl/exports/step_40`.
+
+</details>
 
 ## Citation
 
