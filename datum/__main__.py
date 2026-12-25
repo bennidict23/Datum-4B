@@ -149,8 +149,11 @@ def main():
         "--all", action="store_true", help="run the 2,000 standard starts without videos"
     )
 
-    from . import rl
+    from . import replay, rl
 
+    replay.arguments(
+        commands.add_parser("replay", help="Let a model answer general questions for its own SFT")
+    )
     rl.arguments(commands.add_parser("rl", help="Train from a merged SFT checkpoint with PEAR"))
     args = parser.parse_args()
     try:
@@ -160,6 +163,8 @@ def main():
             predict(args)
         elif args.command == "rl":
             rl.run(args)
+        elif args.command == "replay":
+            replay.run(args)
         elif args.command == "generate":
             from .generation import run
 

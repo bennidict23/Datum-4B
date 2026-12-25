@@ -30,6 +30,7 @@ train = [
     "accelerate==1.15.0",
     "pillow>=11",
 ]
+replay = ["huggingface_hub>=1", "pyarrow", "pillow>=11"]
 sim = [
     "torch==2.13.0",
     "numpy==1.26.4",
@@ -54,11 +55,12 @@ sim = [
 datum = "datum.__main__:main"
 
 [tool.setuptools]
-packages = ["datum", "datum.generation", "datum.rl", "datum.real_robot"]
+packages = ["datum", "datum.generation", "datum.replay", "datum.rl", "datum.real_robot"]
 
 [tool.setuptools.package-data]
 datum = ["libero_prompt.txt"]
 "datum.generation" = ["positions.json.gz"]
+"datum.replay" = ["questions.csv.gz"]
 "datum.rl" = ["pear.patch", "starts.txt"]
 
 [tool.ruff]

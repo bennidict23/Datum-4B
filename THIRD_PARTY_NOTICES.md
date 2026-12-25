@@ -273,3 +273,21 @@ pear/deploy/station/records/video/fonts, with their licenses.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+# General questions
+
+`datum/replay/questions.csv.gz` contains row numbers and checksums, not the
+questions. `datum replay` downloads the questions from their publishers at the
+revisions pinned in `datum/replay/questions.py`. The terms of each dataset
+apply to the downloaded questions and images.
+
+| Dataset | License |
+| --- | --- |
+| [No Robots](https://huggingface.co/datasets/HuggingFaceH4/no_robots) | CC BY-NC 4.0 |
+| [Tülu 3 Persona IF](https://huggingface.co/datasets/allenai/tulu-3-sft-personas-instruction-following) | ODC-BY |
+| [GSM8K](https://huggingface.co/datasets/openai/gsm8k) | MIT |
+| [MATH](https://huggingface.co/datasets/EleutherAI/hendrycks_math) | MIT |
+| [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) | MIT |
+| [MBPP](https://huggingface.co/datasets/google-research-datasets/mbpp) | CC BY 4.0 |
+| [Magicoder-OSS-Instruct-75K](https://huggingface.co/datasets/ise-uiuc/Magicoder-OSS-Instruct-75K) | MIT |
+| [The Cauldron](https://huggingface.co/datasets/HuggingFaceM4/the_cauldron) | set by each subset |

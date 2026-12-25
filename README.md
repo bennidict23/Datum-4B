@@ -214,7 +214,7 @@ python data/robot/prepare.py
 python -m datum inspect data/robot/train.jsonl --row 32464 --full
 ```
 
-The last command shows how the robot recovers after missing a mug. You can now skip the generation step. For general questions and answers, supply your own replay pool as described below.
+The last command shows how the robot recovers after missing a mug. You can now skip the generation step. To preserve general abilities as in the paper, also [generate general replay](#generate-general-replay).
 
 <a id="generate-the-missed-grasp"></a>
 
@@ -248,6 +248,50 @@ The full recipe checks settled layouts against 3,500 reference starts, balances 
 
 </details>
 
+<a id="generate-general-replay"></a>
+
+### Generate general replay
+
+Training on robot data alone can erode a model's general abilities. We therefore mix in general questions that the base model answers itself before fine-tuning. `datum replay` downloads our 12,400 questions and collects the answers from a [vLLM](https://docs.vllm.ai) or SGLang server. Serve the same model that you plan to fine-tune. It can be any vision–language model of any size.
+
+```bash
+vllm serve Qwen/Qwen3.5-4B --max-model-len 25600 --limit-mm-per-prompt '{"image": 2}'
+```
+
+Leave out the server's reasoning parser, so that each answer keeps its reasoning as written. Once the server is up, run the generator in a second terminal. The questions need about 7 GB of downloads.
+
+```bash
+python -m pip install '.[replay]'
+datum replay --limit 20 --output runs/replay-check
+datum replay --output data/replay
+```
+
+The first run tries 20 questions. The second writes the full pool to `data/replay/replay.jsonl`, ready for [mixed training](#mixed-training), with counts in `summary.json`. For the 4B model this took about 2.5 hours on one H200. Repeat the command with `--resume` after an interruption.
+
+<details>
+<summary>Questions, filtering and other models</summary>
+
+| Type | Questions | Sources |
+|---|---:|---|
+| Math | 1,600 | GSM8K, MATH |
+| Conversation | 1,300 | No Robots |
+| Code | 1,200 | MBPP, Magicoder |
+| Knowledge | 1,000 | MMLU-Pro |
+| Instruction following | 900 | Tülu 3 Persona IF |
+| Images | 6,400 | 18 subsets of [The Cauldron](https://huggingface.co/datasets/HuggingFaceM4/the_cauldron): AI2D, A-OKVQA, ChartQA, CLEVR, DocVQA, GeomVerse, IconQA, InfographicVQA, Inter-GPS, Localized Narratives, NLVR2, ScienceQA, TallyQA, TextVQA, TQA, Visual7W, VQAv2, VSR |
+
+[questions.csv.gz](datum/replay/questions.csv.gz) lists every question by dataset file and row. Dataset revisions are pinned and each question is checked against its hash. We removed duplicates and questions whose text or images closely match AIME 2026, ERQA, GPQA Diamond, IFBench, LiveCodeBench v6, MMMU, MMMU-Pro or RealWorldQA.
+
+An answer is kept exactly as the model wrote it if it ends on its own, closes its reasoning once and contains a reply. In our run, 888 questions got no complete answer within 16,384 tokens and 25 had malformed reasoning, which left 11,487. We do not filter by correctness, because the goal is to preserve the model's own behavior.
+
+Many image questions ask for a single word or letter. For 1,778 of them the generator also requests a layout, such as a final `Answer:` line or a JSON object. If the reply misses the layout, the plain question is asked instead. In our pool, 1,694 answers follow a requested layout.
+
+The sampling defaults are temperature 1.0, top-p 0.95 and top-k 20. Change them to match your model with `--temperature`, `--top-p` and `--top-k`. Use `--no-thinking` for a model without reasoning, or `--end-of-thinking` if its reasoning does not end with `</think>`. With another trainer, append `answer` and the end-of-turn token directly after the chat template's generation prompt. `datum sft` trains Qwen3.5 models and expects answers with reasoning.
+
+To add your own questions, pass a JSONL file with `--questions`. Each row needs `prompt` blocks and `images` as described under [custom examples](#custom-examples), without an `answer`. Keep your evaluation questions out of it.
+
+</details>
+
 ### Fine-tune a vision–language model
 
 The following command trains [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) on robot demonstrations alone. It updates LoRA adapters on the vision and language layers and saves a merged checkpoint in `runs/agent`. To include general questions as in the paper, use the mixed training recipe below instead.
@@ -256,6 +300,8 @@ The following command trains [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B
 python -m pip install '.[train]'
 datum sft data/robot/train.jsonl --output runs/agent
 ```
+
+<a id="custom-examples"></a>
 
 <details>
 <summary>Check the installation or train on your own data</summary>
@@ -281,6 +327,8 @@ For a different camera setup or action vocabulary, supply your own `system`, ord
 
 </details>
 
+<a id="mixed-training"></a>
+
 <details>
 <summary>Mix robot demonstrations with general questions as in the paper</summary>
 
@@ -288,11 +336,11 @@ To preserve general abilities during SFT, we mixed in the base model’s answers
 
 Our scripts generated 69,177 decisions across 2,543 layouts. After balancing, 68,705 decisions contributed 98,832 robot training records. These were mixed with 42,357 draws from a pool of 11,487 general records. This pool included prompts from the [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) test split, so MMLU-Pro is unsuitable as a held-out evaluation for these checkpoints.
 
-To use your own pool, save it as `data/replay.jsonl` in the preformatted schema above. Set the replay fraction as a share of the combined dataset. The following example uses eight GPUs. Each process handles one example per forward pass and accumulates gradients to a global batch of 16.
+[Generate general replay](#generate-general-replay) with your base model first. Set the replay fraction as a share of the combined dataset. The following example uses eight GPUs. Each process handles one example per forward pass and accumulates gradients to a global batch of 16.
 
 ```bash
 torchrun --standalone --nproc-per-node=8 -m datum sft data/robot/train.jsonl \
-  --replay data/replay.jsonl --replay-fraction 0.30 --output runs/mixed
+  --replay data/replay/replay.jsonl --replay-fraction 0.30 --output runs/mixed
 ```
 
 </details>
