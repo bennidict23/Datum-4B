@@ -1,0 +1,258 @@
+diff --git a/examples/eval/eval_libero.sh b/examples/eval/eval_libero.sh
+index 4043dc4..036489a 100644
+--- a/examples/eval/eval_libero.sh
++++ b/examples/eval/eval_libero.sh
+@@ -47,10 +47,11 @@ ENV_VAR=+ray_kwargs.ray_init.runtime_env.env_vars
+ # ---- environment family ----
+ # LIBERO: its servers on the rollout machines, one per CPU slot, each a simulator process in its environment,
+ # rendering on the CPU
+-TOOL_CONFIG=$ROOT/pear/envs/libero/configs/tool_config.yaml
++TOOL_CONFIG=${TOOL_CONFIG:-$ROOT/pear/envs/libero/configs/tool_config.yaml}
+ # one 512 x 512 LIBERO frame in the model's tokens
+ IMAGE_TOKENS=$(model_image_tokens 512 512)
+ FAMILY_ARGS=(
++  "$ENV_VAR.DATUM_PARSER=${DATUM_PARSER:-strict}"
+   "$ENV_VAR.LIBERO_CONFIG_PATH=$WORK_DIR/envs/libero/etc/libero"
+   "$ENV_VAR.LIBERO_PYTHON=$WORK_DIR/envs/libero/bin/python"
+   "$ENV_VAR.LIBERO_MESA_DIR=$WORK_DIR/envs/mesa"
+diff --git a/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh b/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh
+index 73609de..322fa53 100644
+--- a/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh
++++ b/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh
+@@ -72,11 +72,24 @@ configure_h100() {
+   TQ_NODE_RESOURCE=trainer
+ }
+
++EVAL_UTIL=0.85
+ case "$GPU" in
+   gb300) configure_gb300 ;;
+   h100) configure_h100 ;;
++  h200_1)
++    # Single-GPU evaluation with the native vLLM model.
++    configure_h100
++    GPUS_PER_NODE=1
++    EVAL_UTIL=0.92
++    TP=1
++    SESSIONS_PER_REPLICA=16
++    LMCACHE_ARGS=(
++      "+actor_rollout_ref.rollout.custom.lmcache={enable: true, log_dir: $RUN/lmcache, l1_size_gb: 128}"
++      +actor_rollout_ref.rollout.custom.lmcache.chunk_size=784
++    )
++    ;;
+   *)
+-    echo "unknown GPU $GPU (gb300 | h100)"
++    echo "unknown GPU $GPU (gb300 | h100 | h200_1)"
+     exit 1
+     ;;
+ esac
+@@ -98,8 +111,11 @@ MODEL_ROLLOUT_ARGS=(
+   "${LMCACHE_ARGS[@]}"
+   # what a replica's engine takes of its GPUs: the weight sync's receiver (its NCCL buffers, 2 x the bucket, and
+   # its merge buffer for the largest tensor) and the LMCache sidecar's CUDA context must fit in the rest
+-  actor_rollout_ref.rollout.standalone_gpu_memory_utilization=0.85
++  actor_rollout_ref.rollout.standalone_gpu_memory_utilization="$EVAL_UTIL"
+ )
++if [ "$GPU" = h200_1 ]; then
++  MODEL_ROLLOUT_ARGS+=(actor_rollout_ref.rollout.kernels=null)
++fi
+
+ MODEL_TRAINING_ARGS=(
+   actor_rollout_ref.model.gradient_checkpointing_retain_attention="$RETAIN_ATTN"
+diff --git a/pear/agent_loop/protocol.py b/pear/agent_loop/protocol.py
+index 774867e..aef630d 100644
+--- a/pear/agent_loop/protocol.py
++++ b/pear/agent_loop/protocol.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+
+ import json
++import os
+ import re
+ import sys
+ from typing import Any
+@@ -29,6 +30,8 @@ class JsonBlockProtocol:
+     def check_action(action: Any, schema: dict[str, tuple[str, ...]]) -> None:
+         """Raises InvalidAction unless ``action`` gives every quantity of every part of ``schema`` as a finite
+         number."""
++        if LENIENT_PARSE and isinstance(action, dict):
++            _repair_action(action, schema)
+         if not isinstance(action, dict) or set(action) != set(schema):
+             raise InvalidAction(f"the json block must map exactly the parts {', '.join(schema)} to their quantities")
+
+@@ -41,5 +44,37 @@ class JsonBlockProtocol:
+                     raise InvalidAction(f"{part}.{name} must be a finite number")
+
+
++# The later Table 6 runs allow minor JSON formatting errors.
++LENIENT_PARSE = os.environ.get("DATUM_PARSER") == "repair"
++
++
++def _repair_action(action: dict, schema: dict[str, tuple[str, ...]]) -> None:
++    repairs = []
++    for part in [p for p in action if p not in schema]:
++        del action[part]
++        repairs.append(f"dropped part {part}")
++    for part, quantities in schema.items():
++        if part not in action:
++            action[part] = dict.fromkeys(quantities, 0)
++            repairs.append(f"missing part {part} = 0")
++            continue
++        given = action[part]
++        if not isinstance(given, dict):
++            continue  # check_action rejects it
++        for name in [n for n in given if n not in quantities]:
++            del given[name]
++            repairs.append(f"dropped {part}.{name}")
++        for name in quantities:
++            if name not in given:
++                given[name] = 0
++                repairs.append(f"missing {part}.{name} = 0")
++    if repairs:
++        from pear.utils.logging_utils import get_logger
++
++        get_logger(__name__).warning(
++            "Table 6 action repaired: %s", "; ".join(repairs)
++        )
++
++
+ class InvalidAction(ValueError):
+     """Raised for an answer whose json block is no action of the family's schema; its message is the reason."""
+diff --git a/pear/agent_loop/tool_parser.py b/pear/agent_loop/tool_parser.py
+index f7c7ffa..3da1d92 100644
+--- a/pear/agent_loop/tool_parser.py
++++ b/pear/agent_loop/tool_parser.py
+@@ -2,7 +2,8 @@ from __future__ import annotations
+
+ import json
+
+-from pear.agent_loop.protocol import JsonBlockProtocol
++from pear.agent_loop.protocol import LENIENT_PARSE, JsonBlockProtocol
++from pear.utils.logging_utils import get_logger
+ from verl.experimental.agent_loop.tool_parser import FunctionCall, ToolParser
+ from verl.tools.schemas import OpenAIFunctionToolSchema
+ from verl.utils.ray_utils import get_event_loop
+@@ -34,6 +35,11 @@ class JsonBlockToolParser(ToolParser):
+         text = await get_event_loop().run_in_executor(None, self.tokenizer.decode, responses_ids)
+         answer = text.rpartition(self.THINK_END)[2] if self.THINK_END else text
+         blocks = JsonBlockProtocol.JSON_BLOCK_PATTERN.findall(answer)
++        if not blocks and LENIENT_PARSE:
++            block = _unclosed_block(answer)
++            if block is not None:
++                get_logger(__name__).warning("Table 6 JSON block without its closing fence accepted")
++                blocks = [block]
+         if not blocks:
+             raise NoToolCall("no ```json block found", text, answer)
+
+@@ -55,3 +61,16 @@ class NoToolCall(ValueError):
+         super().__init__(reason)
+         self.text = text
+         self.answer = answer
++
++
++def _unclosed_block(answer: str) -> str | None:
++    """Accept a JSON object missing the closing Markdown fence."""
++    head, marker, rest = answer.rpartition("```json")
++    if not marker:
++        return None
++    rest = rest.lstrip()
++    try:
++        obj, _ = json.JSONDecoder().raw_decode(rest)
++    except json.JSONDecodeError:
++        return None
++    return json.dumps(obj) if isinstance(obj, dict) else None
+diff --git a/pear/envs/libero/table6.py b/pear/envs/libero/table6.py
+new file mode 100644
+index 0000000..80c5072
+--- /dev/null
++++ b/pear/envs/libero/table6.py
+@@ -0,0 +1,74 @@
++"""Datum Table 6. Add control rules, live object positions, or both to PEAR."""
++
++from __future__ import annotations
++
++from typing import Any
++
++from pear.envs.libero.controller import MotionController
++from pear.envs.libero.env import LiberoEnv
++from pear.sim.schemas import EnvResult
++
++
++class LiberoEnvOracleObjects(LiberoEnv):
++    """C2: LiberoEnv whose results also carry ``scene_objects``, {name: {"x", "y", "z"}} in the base frame (cm, one
++    decimal), which EnvironmentTool writes into each user turn after the parts' quantities."""
++
++    LOG_KEYS = (*LiberoEnv.LOG_KEYS, "scene_objects")
++    ENVIRONMENT_PROMPT = (
++        LiberoEnv.ENVIRONMENT_PROMPT
++        + "\n- each observation also lists the scene's objects: the position (x, y, z in cm) of each object's origin in"
++        " the same frame as the arm's x, y and z. An object's origin is a reference point on it, not necessarily its"
++        " center or the place to grasp it."
++    )
++    POSITION_DECIMAL_N = 1
++
++    def __init__(self, suite: str, task_id: int, trial_id: int) -> None:
++        super().__init__(suite, task_id, trial_id)
++        self._scene_objects: dict[str, dict[str, float]] | None = None
++
++    def rollout(self, history: list[list[float]], action: dict[str, Any] | None) -> EnvResult:
++        self._scene_objects = None
++        result = super().rollout(history, action)
++        # read in _close_scene, which the parent calls last (in its finally) with the scene at the call's end
++        result["scene_objects"] = self._scene_objects  # type: ignore[typeddict-unknown-key]
++        return result
++
++    def _close_scene(self) -> None:
++        if self.scene is not None:
++            self._scene_objects = self._object_positions()
++        super()._close_scene()
++
++    def _object_positions(self) -> dict[str, dict[str, float]]:
++        problem = self.scene.env  # LIBERO's problem env: its objects, fixtures and their body ids
++        data = problem.sim.data
++        base_pos, base_rot = MotionController._base(self.scene)
++        positions = {}
++        for name in [*problem.objects_dict, *problem.fixtures_dict]:
++            local = base_rot.T @ (data.body_xpos[problem.obj_body_id[name]] - base_pos) * 100.0
++            positions[name] = {
++                axis: round(float(value), self.POSITION_DECIMAL_N) + 0.0 for axis, value in zip("xyz", local)
++            }
++        return positions
++
++
++CONVENTIONS_PROMPT = """
++- the arm's x, y and z are the position of the tool point, the spot between the fingertips, in the robot's base frame (+z is up). The table surface is near z = -1 in most scenes (between -3 and +5 in a few), so an object resting on the table has its bottom near there.
++- both frames are 512 x 512 pixels, pixel (0, 0) at the top left.
++- wrist camera scale: its field of view is 75 degrees, so at D cm in front of the lens 1 cm spans 334 / D pixels. With the gripper pointing straight down at yaw 0 (roll about 3.14 or -3.14, pitch about 0), the lens is 9.5 cm above the tool point and 5.5 cm toward +x of it. A surface at height h is then D = z + 9.5 - h cm below the lens.
++- the wrist image's centre is not the spot below the fingers: the spot directly below the tool point is below the image centre, by about 35 pixels when the tool point is 25 cm above the surface and about 110 pixels when it is 5 cm above (334 x (5.5 - 0.056 D) / D pixels).
++- agentview scale: near the image centre, 1 cm on the table spans about 5 to 6 pixels left-right (y) and about 3 pixels up-down (x).
++- gripper: width is the gap between the fingers in cm, about 7.6 when fully open. Only the sign of its change counts: any positive change opens the fingers fully, any negative change closes them until they stop, and 0 leaves them. Closed on nothing, the width ends below 1; closed on an object, it stays at the thickness of what is pinched (1 cm or more).
++- worked example, aligning above a target with the wrist camera (gripper pointing down, yaw 0): the tool point is at z = 20 and a mug stands on the table (h about -1), its rim 9 cm higher, so the rim is about D = 20 + 9.5 - 8 = 21.5 cm below the lens and 1 cm there spans 334 / 21.5 = 15.5 pixels. The rim's near edge shows 60 pixels right of and 40 pixels above the spot below the tool point, so it is 60 / 15.5 = 3.9 cm toward +y and 40 / 15.5 = 2.6 cm toward +x: the action {"arm": {"x": 2.6, "y": 3.9, "z": 0, "roll": 0, "pitch": 0, "yaw": 0}, "gripper": {"width": 0}} brings the tool point above it.
++- worked example, checking a grasp: after a closing action the width reads 0.3, so nothing is between the fingers: open them (width +1), rise a few cm, align again and retry. A width of 1 to 7 after closing means something is held."""
++
++
++class LiberoEnvConventions(LiberoEnv):
++    """C1: LiberoEnv whose ENVIRONMENT section also states the frame, unit, camera and gripper conventions."""
++
++    ENVIRONMENT_PROMPT = LiberoEnv.ENVIRONMENT_PROMPT + CONVENTIONS_PROMPT
++
++
++class LiberoEnvConventionsOracleObjects(LiberoEnvOracleObjects):
++    """C3: C2's object positions in every observation plus C1's conventions."""
++
++    ENVIRONMENT_PROMPT = LiberoEnvOracleObjects.ENVIRONMENT_PROMPT + CONVENTIONS_PROMPT
+diff --git a/pear/envs/tool.py b/pear/envs/tool.py
+index 9ec2691..c895fc9 100644
+--- a/pear/envs/tool.py
++++ b/pear/envs/tool.py
+@@ -117,7 +117,10 @@ class EnvironmentTool(BaseTool):
+         if result["images"] is None:
+             return None
+
+-        text = JsonBlockProtocol.turn_text(result["state"], self.REMINDER)
++        reminder = self.REMINDER
++        if result.get("scene_objects"):
++            reminder = "objects: " + json.dumps(result["scene_objects"]) + "\n\n" + reminder
++        text = JsonBlockProtocol.turn_text(result["state"], reminder)
+         blocks: list[dict[str, Any]] = [{"type": "text", "text": text}]
+
+         for name, image in zip(self.env_class.CAMERAS, result["images"]):

@@ -1,0 +1,51 @@
+system
+Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+
+You are controlling a robot. Each turn you see the robot's current state and its camera images, and you respond with the next action.
+
+## OBSERVATION
+
+The robot is made of named parts, and each part has named quantities you can set. Every turn begins with the current value of every such quantity, grouped by part, followed by the camera images:
+
+{"<part>": {"<quantity>": <value>, ...}, ...}
+
+Lengths are in centimeters and angles in radians; any other quantity is a plain number. Nothing beyond these names is given about what each quantity corresponds to.
+
+## ACTION
+
+The action changes the listed quantities by these amounts:
+
+{"<part>": {"<quantity>": <change>, ...}, ...}
+
+Write the change of every quantity; 0 leaves a quantity as it is.
+
+## EXECUTION
+
+The action ends once every target is reached and the robot is at rest. If something keeps a target from being reached, the robot stops there and the action ends. Either way, you then receive the next observation.
+
+## RESPONSE FORMAT
+
+End your response with exactly one fenced json block containing the action, and nothing after it:
+
+```json
+<action>
+```
+
+## ENVIRONMENT
+
+- agentview: a fixed camera; the robot's base is at the top of its image, +x points toward the bottom of the image and +y toward its left.
+- wrist: a camera on the gripper; with the gripper pointing straight down at yaw 0, +x points toward the top of its image and +y toward its right.
+- the episode ends by itself as soon as the task is done: while observations keep coming, the task is not done yet.
+- each observation also lists the scene's objects: the position (x, y, z in cm) of each object's origin in the same frame as the arm's x, y and z. An object's origin is a reference point on it, not necessarily its center or the place to grasp it.
+
+## TASK
+
+put the cream cheese in the bowl
+user
+{"arm": {"x": 45.1, "y": -0.4, "z": 26.5, "roll": 3.14, "pitch": 0.06, "yaw": 0.0}, "gripper": {"width": 7.7}}
+
+objects: {"akita_black_bowl_1": {"x": 56.1, "y": -1.5, "z": -1.4}, "cream_cheese_1": {"x": 59.1, "y": 13.8, "z": -0.3}, "wine_bottle_1": {"x": 46.4, "y": -5.2, "z": -1.3}, "plate_1": {"x": 71.6, "y": -0.9, "z": -1.0}, "wooden_cabinet_1": {"x": 68.5, "y": -23.9, "z": -0.7}, "flat_stove_1": {"x": 24.3, "y": 21.0, "z": -0.7}, "wine_rack_1": {"x": 40.3, "y": -26.1, "z": 0.8}}
+
+The current camera frames follow. End your response with one json block containing the next action.[agentview][wrist]
+assistant
+<think>

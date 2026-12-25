@@ -169,6 +169,8 @@ This runner uses Transformers one episode at a time. The paper used parallel vLL
 
 </details>
 
+**Appendix A.2, Table 6.** See the [four prompts and evaluation code](examples/table6) for the frozen Qwen3.8-27B experiments on LIBERO.
+
 ## How Datum Works
 
 **1. Generate reasoning and actions from simulator state.** A script reads the positions of the gripper and the objects, calculates the next move and fills in a template that explains the calculation. We fine-tune the model to predict both the explanation and the command. At inference, it must locate the objects from the camera images.
