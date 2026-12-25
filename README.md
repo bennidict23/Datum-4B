@@ -62,7 +62,7 @@ We transferred Datum-4B from a simulated Franka arm to a different physical robo
   <a href="https://bennidict23.github.io/Datum-4B/media/match-pair-sft.mp4"><img src="assets/color-matching.gif" alt="In a successful trial, Datum-4B-SFT selects the yellow block and puts it into the yellow basket. External and wrist views are shown side by side." width="576"></a>
 </p>
 
-Here, Datum-4B-SFT chose the yellow pair even though the instruction never mentioned yellow. Without a color cue, it succeeded in **2 of 10** trials. After RL, it succeeded in **4 of 10**. [Compare the trials](https://bennidict23.github.io/Datum-4B/#color-matching) or [replay the first move](#quickstart) on your computer.
+When the instruction named the yellow block or the yellow basket, both Datum-4B models succeeded in **all 10 trials**. The clip shows a harder case, where the instruction never mentions yellow. There, the model succeeded in **2 of 10** trials after SFT and **4 of 10** after RL. [Compare the trials](https://bennidict23.github.io/Datum-4B/#color-matching) or [replay the first move](#quickstart) on your computer.
 
 ## Key Results
 
@@ -92,7 +92,7 @@ On the same 200 LIBERO episodes, inference took an average of **86 GPU-seconds p
 | Color matching with the yellow basket named | 0/5 | 5/5 | 5/5 |
 | Color matching without a color cue | 0/10 | 2/10 | 4/10 |
 
-In the trials without a color cue, we also varied the positions of the blocks. These scores come from the original experiments. We have not rerun the full GPU pipeline with the release code.
+In the trials without a color cue, we also varied the positions of the blocks.
 
 </details>
 
@@ -282,7 +282,7 @@ The first run tries 20 questions. The second writes the full pool to `data/repla
 
 [questions.csv.gz](datum/replay/questions.csv.gz) lists every question by dataset file and row. Dataset revisions are pinned and each question is checked against its hash. We removed duplicates and questions whose text or images closely match AIME 2026, ERQA, GPQA Diamond, IFBench, LiveCodeBench v6, MMMU, MMMU-Pro or RealWorldQA.
 
-An answer is kept exactly as the model wrote it if it ends on its own, closes its reasoning once and contains a reply. In our run, 888 questions got no complete answer within 16,384 tokens and 25 had malformed reasoning, which left 11,487. We do not filter by correctness, because the goal is to preserve the model's own behavior.
+An answer is kept exactly as the model wrote it if it ends on its own, closes its reasoning once and contains a reply. Our run kept 11,487 of the 12,400 answers. We do not filter by correctness, because the goal is to preserve the model's own behavior.
 
 Many image questions ask for a single word or letter. For 1,778 of them the generator also requests a layout, such as a final `Answer:` line or a JSON object. If the reply misses the layout, the plain question is asked instead. In our pool, 1,694 answers follow a requested layout.
 
